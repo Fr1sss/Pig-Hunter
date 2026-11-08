@@ -7,6 +7,7 @@ using UnityEngine.XR.ARSubsystems;
 namespace PigHunter.AR
 {
     [RequireComponent(typeof(ARRaycastManager), typeof(ARPlaneManager), typeof(ARSurfaceMemory))]
+    [RequireComponent(typeof(ARTestObjectSpawner))]
     public sealed class ARSurfaceDrawing : MonoBehaviour
     {
         [SerializeField] private Material boundaryMaterial;
@@ -41,6 +42,13 @@ namespace PigHunter.AR
         private bool dragging;
         private GameObject selectedZone;
         private Vector3 selectedLocalPoint;
+        private Vector3 selectedBasePosition;
+        private float selectedHeightOffset;
+        [SerializeField, Min(0.05f)] private float heightAdjustmentRange = 0.5f;
+        [SerializeField, Min(0.05f)] private float maximumHeightAdjustment = 2f;
+        private bool CanAdjustHeight => selectedZone != null && !drawingMode && !saving
+            && ARSession.state == ARSessionState.SessionTracking && memory.IsTracked(selectedZone);
+        private Rect HeightPanel => new Rect(Panel.x, Panel.y - 155f * UiScale, Panel.width, 140f * UiScale);
         private bool waitForSelectionRelease;
         private GameObject alignmentSource;
         private GameObject alignmentTarget;
@@ -59,8 +67,8 @@ namespace PigHunter.AR
 
         private float UiScale => Screen.width / 1080f;
         private Rect Panel => new Rect(Screen.safeArea.xMin + 20f * UiScale,
-            Screen.height - Screen.safeArea.yMin - 240f * UiScale,
-            Screen.safeArea.width - 40f * UiScale, 220f * UiScale);
+            Screen.height - Screen.safeArea.yMin - 320f * UiScale,
+            Screen.safeArea.width - 40f * UiScale, 300f * UiScale);
 
         private void Update()
         {
@@ -97,6 +105,7 @@ namespace PigHunter.AR
                 {
                     Vector2 position = Touchscreen.current.primaryTouch.position.ReadValue();
                     Vector2 guiPosition = new Vector2(position.x, Screen.height - position.y);
+                    if (CanAdjustHeight && HeightPanel.Contains(guiPosition)) return;
                     if (TryGetZoneMenu(out Rect menu) && menu.Contains(guiPosition)) return;
                     if (!Panel.Contains(new Vector2(position.x, Screen.height - position.y)) && Camera.main != null
                         && TryHitZone(Camera.main.ScreenPointToRay(position), out RaycastHit hit, out GameObject touchedZone))
@@ -113,6 +122,8 @@ namespace PigHunter.AR
                             return;
                         }
                         selectedZone = touchedZone;
+                        selectedBasePosition = touchedZone.transform.localPosition;
+                        selectedHeightOffset = 0f;
                         selectedLocalPoint = touchedZone.transform.InverseTransformPoint(hit.point);
                         waitForSelectionRelease = true;
                     }
@@ -263,7 +274,8 @@ namespace PigHunter.AR
             savedMeshes.Add(zoneMesh);
             dragging = false;
             drawingMode = false;
-            message = "Зона закреплена. Коснитесь её, чтобы выбрать действие.";
+            int count = GetComponent<ARTestObjectSpawner>().Generate(zone);
+            message = "Зона закреплена. Тестовых объектов: " + count + ". Коснитесь зоны для выбора действия.";
         }
 
         private void DeleteZone(GameObject surface)
@@ -338,7 +350,7 @@ namespace PigHunter.AR
             float height = 80f * UiScale;
             float left = Screen.safeArea.xMin + 12f * UiScale;
             float top = Mathf.Max(Screen.height - Screen.safeArea.yMax, 400f * UiScale);
-            float bottom = Panel.y - height - 12f * UiScale;
+            float bottom = HeightPanel.y - height - 12f * UiScale;
             if (bottom < top) return false;
             menu = new Rect(Mathf.Clamp(screen.x - width * 0.5f, left, Screen.safeArea.xMax - width - 12f * UiScale),
                 Mathf.Clamp(Screen.height - screen.y - height - 20f * UiScale, top, bottom), width, height);
@@ -390,10 +402,37 @@ namespace PigHunter.AR
 
         private void OnDestroy() { ClearZone(); }
 
+        public static void AdjustHeight(Transform surface, Vector3 baseLocalPosition, float offset)
+        {
+            Vector3 delta = Vector3.up * offset;
+            if (surface.parent != null) delta = surface.parent.InverseTransformVector(delta);
+            surface.localPosition = baseLocalPosition + delta;
+            Physics.SyncTransforms();
+        }
+
         private void OnGUI()
         {
             var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(28f * UiScale), wordWrap = true };
             var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(28f * UiScale) };
+            if (CanAdjustHeight)
+            {
+                Rect heightPanel = HeightPanel;
+                GUI.Box(heightPanel, GUIContent.none);
+                GUI.Label(new Rect(heightPanel.x + 12f, heightPanel.y + 8f, heightPanel.width - 24f, 45f * UiScale),
+                    "Высота зоны: " + (selectedHeightOffset * 100f).ToString("+0;-0;0") + " см", label);
+                GUI.enabled = !waitForSelectionRelease;
+                var track = new GUIStyle(GUI.skin.horizontalSlider) { fixedHeight = 28f * UiScale };
+                var thumb = new GUIStyle(GUI.skin.horizontalSliderThumb) { fixedWidth = 60f * UiScale, fixedHeight = 60f * UiScale };
+                float offset = GUI.HorizontalSlider(new Rect(heightPanel.x + 35f * UiScale, heightPanel.y + 70f * UiScale,
+                    heightPanel.width - 70f * UiScale, 60f * UiScale), selectedHeightOffset,
+                    -heightAdjustmentRange, maximumHeightAdjustment, track, thumb);
+                if (offset != selectedHeightOffset)
+                {
+                    selectedHeightOffset = offset;
+                    AdjustHeight(selectedZone.transform, selectedBasePosition, offset);
+                }
+                GUI.enabled = true;
+            }
             if (TryGetZoneMenu(out Rect menu))
             {
                 GUI.Box(menu, GUIContent.none);
@@ -420,7 +459,17 @@ namespace PigHunter.AR
             }
             if (GUI.Button(new Rect(panel.x + panel.width * 0.6f, panel.y + 125f * UiScale, panel.width * 0.4f - 12f, 65f * UiScale), "Сбросить все", button))
             { Cancel("Обведите новую зону."); ClearZone(); drawingMode = true; }
+            GUI.enabled = !saving && !drawingMode && !choosingAlignment && ARSession.state == ARSessionState.SessionTracking;
+            if (GUI.Button(new Rect(panel.x + 12f, panel.y + 205f * UiScale, panel.width - 24f, 65f * UiScale), "Создать объекты заново", button))
+            {
+                int count = 0;
+                foreach (var surface in savedZones)
+                    if (surface != null && memory.IsTracked(surface)) count += GetComponent<ARTestObjectSpawner>().Generate(surface);
+                message = "Создано тестовых объектов: " + count + ". Если их мало, увеличьте зону.";
+            }
             GUI.enabled = true;
         }
     }
 }
+
+
