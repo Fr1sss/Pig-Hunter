@@ -507,6 +507,7 @@ MonoBehaviour:
   maximumDrawingDistance: 8
   maximumHeightSpread: 0.04
   maximumDepthTilt: 20
+  alignmentHighlightSeconds: 1.5
 --- !u!114 &772002660
 MonoBehaviour:
   m_ObjectHideFlags: 0

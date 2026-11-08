@@ -38,10 +38,17 @@ namespace PigHunter.AR
         private static readonly Vector2[] DepthOffsets = { Vector2.left, Vector2.right, Vector2.up, Vector2.down };
         private bool saving;
         private int saveVersion;
-        private GameObject marker;
         private LineRenderer outline;
         private bool drawingMode = true;
         private bool dragging;
+        private GameObject selectedZone;
+        private Vector3 selectedLocalPoint;
+        private bool waitForSelectionRelease;
+        private GameObject alignmentSource;
+        private GameObject alignmentTarget;
+        private bool choosingAlignment;
+        private float highlightUntil;
+        [SerializeField, Min(0.2f)] private float alignmentHighlightSeconds = 1.5f;
         private string message = "Осмотрите поверхность, затем начните обводку внутри неё. Высота определяется автоматически.";
 
         private void Awake()
@@ -59,6 +66,12 @@ namespace PigHunter.AR
 
         private void Update()
         {
+            if (choosingAlignment && alignmentSource == null)
+            {
+                ClearAlignment();
+                message = "Исходная зона недоступна. Выберите зону заново.";
+            }
+            if (!choosingAlignment && highlightUntil > 0f && Time.time >= highlightUntil) ClearAlignment();
             if (!depthReported && occlusion != null && Time.time >= nextDepthCheck)
             {
                 nextDepthCheck = Time.time + 2f;
@@ -76,27 +89,36 @@ namespace PigHunter.AR
             if (saving) return;
             if (!drawingMode)
             {
+                if (waitForSelectionRelease && Touchscreen.current != null)
+                {
+                    if (!Touchscreen.current.primaryTouch.press.isPressed) waitForSelectionRelease = false;
+                    return;
+                }
                 if (ARSession.state == ARSessionState.SessionTracking && Touchscreen.current != null
                     && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
                 {
                     Vector2 position = Touchscreen.current.primaryTouch.position.ReadValue();
+                    Vector2 guiPosition = new Vector2(position.x, Screen.height - position.y);
+                    if (TryGetZoneMenu(out Rect menu) && menu.Contains(guiPosition)) return;
                     if (!Panel.Contains(new Vector2(position.x, Screen.height - position.y)) && Camera.main != null
                         && TryHitZone(Camera.main.ScreenPointToRay(position), out RaycastHit hit, out GameObject touchedZone))
                     {
-                        if (marker != null) Destroy(marker);
-                        marker = null;
-                        if (marker == null)
+                        if (choosingAlignment)
                         {
-                            marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                            marker.name = "Surface Touch Marker";
-                            marker.transform.SetParent(touchedZone.transform, false);
-                            marker.transform.localScale = Vector3.one * 0.04f;
-                            marker.GetComponent<Renderer>().sharedMaterial = boundaryMaterial;
-                            Destroy(marker.GetComponent<Collider>());
+                            if (!memory.IsTracked(alignmentSource)) return;
+                            alignmentTarget = touchedZone;
+                            SetAlignmentColor(alignmentTarget, true);
+                            AlignHeight(alignmentSource.transform, alignmentTarget.transform);
+                            choosingAlignment = false;
+                            highlightUntil = Time.time + alignmentHighlightSeconds;
+                            message = "Высота зон выровнена.";
+                            return;
                         }
-                        marker.transform.position = hit.point + hit.normal * 0.02f;
-                        message = "Касание внутри зоны принято. Зелёная точка — место касания.";
+                        selectedZone = touchedZone;
+                        selectedLocalPoint = touchedZone.transform.InverseTransformPoint(hit.point);
+                        waitForSelectionRelease = true;
                     }
+                    else if (!Panel.Contains(guiPosition)) selectedZone = null;
                 }
                 return;
             }
@@ -250,7 +272,86 @@ namespace PigHunter.AR
             savedMeshes.Add(zoneMesh);
             dragging = false;
             drawingMode = false;
-            message = "Зона закреплена. Коснитесь её или добавьте ещё одну.";
+            message = "Зона закреплена. Коснитесь её, чтобы выбрать действие.";
+        }
+
+        private void DeleteZone(GameObject surface)
+        {
+            int index = savedZones.IndexOf(surface);
+            if (index < 0) return;
+            if (surface == alignmentSource || surface == alignmentTarget) ClearAlignment();
+            Mesh mesh = savedMeshes[index];
+            savedZones.RemoveAt(index);
+            savedMeshes.RemoveAt(index);
+            if (selectedZone == surface) selectedZone = null;
+            memory.Forget(surface);
+            if (mesh != null) Destroy(mesh);
+            if (zone == surface) { zone = null; zoneMesh = null; }
+            drawingMode = savedZones.Count == 0;
+            message = drawingMode ? "Зона удалена. Обведите новую."
+                : "Зона удалена. Коснитесь другой для удаления или добавьте новую.";
+        }
+
+        private void BeginAlignment()
+        {
+            if (selectedZone == null) return;
+            ClearAlignment();
+            alignmentSource = selectedZone;
+            selectedZone = null;
+            choosingAlignment = true;
+            SetAlignmentColor(alignmentSource, true);
+            waitForSelectionRelease = true;
+            message = "Выберите нужную плоскость";
+        }
+
+        public static void AlignHeight(Transform source, Transform target)
+        {
+            Vector3 position = source.position;
+            position.y = target.position.y;
+            source.position = position;
+            Physics.SyncTransforms();
+        }
+
+        private static void SetAlignmentColor(GameObject surface, bool highlighted)
+        {
+            if (surface == null) return;
+            foreach (Renderer renderer in surface.GetComponents<Renderer>())
+            {
+                if (!highlighted) { renderer.SetPropertyBlock(null); continue; }
+                var properties = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(properties);
+                properties.SetColor("_BaseColor", new Color(1f, 0.05f, 0.05f, renderer is LineRenderer ? 1f : 0.3f));
+                renderer.SetPropertyBlock(properties);
+            }
+        }
+
+        private void ClearAlignment()
+        {
+            SetAlignmentColor(alignmentSource, false);
+            SetAlignmentColor(alignmentTarget, false);
+            alignmentSource = null;
+            alignmentTarget = null;
+            choosingAlignment = false;
+            highlightUntil = 0f;
+        }
+
+        private bool TryGetZoneMenu(out Rect menu)
+        {
+            menu = default;
+            if (selectedZone == null || drawingMode || saving || Camera.main == null
+                || ARSession.state != ARSessionState.SessionTracking || !memory.IsTracked(selectedZone)) return false;
+            Vector3 screen = Camera.main.WorldToScreenPoint(selectedZone.transform.TransformPoint(selectedLocalPoint));
+            if (screen.z <= Camera.main.nearClipPlane || screen.x < 0f || screen.x > Screen.width
+                || screen.y < 0f || screen.y > Screen.height) return false;
+            float width = Mathf.Min(690f * UiScale, Screen.safeArea.width - 24f * UiScale);
+            float height = 80f * UiScale;
+            float left = Screen.safeArea.xMin + 12f * UiScale;
+            float top = Mathf.Max(Screen.height - Screen.safeArea.yMax, 400f * UiScale);
+            float bottom = Panel.y - height - 12f * UiScale;
+            if (bottom < top) return false;
+            menu = new Rect(Mathf.Clamp(screen.x - width * 0.5f, left, Screen.safeArea.xMax - width - 12f * UiScale),
+                Mathf.Clamp(Screen.height - screen.y - height - 20f * UiScale, top, bottom), width, height);
+            return true;
         }
 
         private bool TryHitZone(Ray ray, out RaycastHit nearest, out GameObject surface)
@@ -261,6 +362,7 @@ namespace PigHunter.AR
             foreach (var item in savedZones)
             {
                 if (item == null || !memory.IsTracked(item)) continue;
+                if (choosingAlignment && item == alignmentSource) continue;
                 if (item.GetComponent<MeshCollider>().Raycast(ray, out RaycastHit hit, distance))
                 {
                     distance = hit.distance;
@@ -273,6 +375,9 @@ namespace PigHunter.AR
 
         private void Cancel(string reason)
         {
+            ClearAlignment();
+            selectedZone = null;
+            waitForSelectionRelease = false;
             dragging = false;
             if (draft != null) Destroy(draft);
             draft = null;
@@ -281,12 +386,12 @@ namespace PigHunter.AR
 
         private void ClearZone()
         {
+            ClearAlignment();
             foreach (var item in savedZones) if (item != null && memory != null) memory.Forget(item);
             foreach (var mesh in savedMeshes) if (mesh != null) Destroy(mesh);
             savedZones.Clear();
             savedMeshes.Clear();
             zone = null;
-            marker = null;
             zoneMesh = null;
         }
 
@@ -298,13 +403,30 @@ namespace PigHunter.AR
         {
             var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(28f * UiScale), wordWrap = true };
             var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(28f * UiScale) };
+            if (TryGetZoneMenu(out Rect menu))
+            {
+                GUI.Box(menu, GUIContent.none);
+                GUI.enabled = !waitForSelectionRelease;
+                float gap = 8f * UiScale;
+                float third = (menu.width - gap * 4f) / 3f;
+                if (GUI.Button(new Rect(menu.x + gap, menu.y + gap, third, menu.height - gap * 2f), "Удалить", button))
+                    DeleteZone(selectedZone);
+                if (GUI.Button(new Rect(menu.x + third + gap * 2f, menu.y + gap, third, menu.height - gap * 2f), "Оставить", button))
+                    selectedZone = null;
+                if (GUI.Button(new Rect(menu.x + third * 2f + gap * 3f, menu.y + gap, third, menu.height - gap * 2f), "Выровнять", button))
+                    BeginAlignment();
+                GUI.enabled = true;
+            }
             Rect panel = Panel;
             GUI.Box(panel, GUIContent.none);
             GUI.Label(new Rect(panel.x + 12f, panel.y + 8f, panel.width - 24f, 110f * UiScale), message, label);
             GUI.enabled = !saving;
             if (GUI.Button(new Rect(panel.x + 12f, panel.y + 125f * UiScale, panel.width * 0.6f - 18f, 65f * UiScale),
-                drawingMode ? "Отменить рисование" : "Добавить зону", button))
-            { Cancel("Обведите зону на столе или полу."); drawingMode = !drawingMode; }
+                choosingAlignment ? "Отменить выравнивание" : drawingMode ? "Отменить рисование" : "Добавить зону", button))
+            {
+                if (choosingAlignment) Cancel("Выравнивание отменено. Выберите действие.");
+                else { Cancel("Обведите зону на столе или полу."); drawingMode = !drawingMode; }
+            }
             if (GUI.Button(new Rect(panel.x + panel.width * 0.6f, panel.y + 125f * UiScale, panel.width * 0.4f - 12f, 65f * UiScale), "Сбросить все", button))
             { Cancel("Обведите новую зону."); ClearZone(); drawingMode = true; }
             GUI.enabled = !saving && !dragging;
