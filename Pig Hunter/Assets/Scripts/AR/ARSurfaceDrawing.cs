@@ -14,7 +14,6 @@ namespace PigHunter.AR
         [SerializeField, Min(0.005f)] private float pointSpacing = 0.02f;
         [SerializeField, Min(0.001f)] private float minimumArea = 0.01f;
         [SerializeField, Range(16, 256)] private int maximumPoints = 192;
-        [SerializeField, Range(0.15f, 2f)] private float surfaceBelowCamera = 0.7f;
         [SerializeField, Min(1f)] private float maximumDrawingDistance = 8f;
         [SerializeField, Range(0.01f, 0.15f)] private float maximumHeightSpread = 0.04f;
         [SerializeField, Range(5f, 30f)] private float maximumDepthTilt = 20f;
@@ -24,7 +23,6 @@ namespace PigHunter.AR
         private ARRaycastManager raycasts;
         private ARPlaneManager planes;
         private Plane drawingPlane;
-        private bool manualHeight;
         private GameObject draft;
         private GameObject zone;
         private Mesh zoneMesh;
@@ -61,8 +59,8 @@ namespace PigHunter.AR
 
         private float UiScale => Screen.width / 1080f;
         private Rect Panel => new Rect(Screen.safeArea.xMin + 20f * UiScale,
-            Screen.height - Screen.safeArea.yMin - 370f * UiScale,
-            Screen.safeArea.width - 40f * UiScale, 350f * UiScale);
+            Screen.height - Screen.safeArea.yMin - 240f * UiScale,
+            Screen.safeArea.width - 40f * UiScale, 220f * UiScale);
 
         private void Update()
         {
@@ -149,19 +147,13 @@ namespace PigHunter.AR
         private void Begin(Vector2 screen)
         {
             if (Camera.main == null) return;
-            float height = Camera.main.transform.position.y - surfaceBelowCamera;
-            bool detected = false;
-            if (!manualHeight)
+            if (!TryMeasureHeight(screen, out float height))
             {
-                if (!TryMeasureHeight(screen, out height))
-                {
-                    message = "Высота ещё не определена. Медленно осмотрите поверхность и начните внутри неё, подальше от края.";
-                    return;
-                }
-                detected = true;
-                surfaceBelowCamera = Camera.main.transform.position.y - height;
-                Debug.Log("Pig Hunter: automatic surface height measured; below camera " + surfaceBelowCamera.ToString("F3") + " m");
+                message = "Высота ещё не определена. Медленно осмотрите поверхность и начните внутри неё, подальше от края.";
+                return;
             }
+            Debug.Log("Pig Hunter: automatic surface height measured; below camera " +
+                (Camera.main.transform.position.y - height).ToString("F3") + " m");
             drawingPlane = new Plane(Vector3.up, new Vector3(0f, height, 0f));
             points.Clear();
             draft = new GameObject("Drawing Surface");
@@ -172,8 +164,7 @@ namespace PigHunter.AR
             outline.widthMultiplier = 0.008f;
             outline.sharedMaterial = boundaryMaterial;
             dragging = true;
-            message = detected ? "Высота определена. Обводите — контур замкнётся сам."
-                : "Используется ручная высота. Если зона не совпадает со столом, отмените и настройте расстояние.";
+            message = "Высота определена. Обводите — контур замкнётся сам.";
             Sample(screen);
         }
 
@@ -429,15 +420,6 @@ namespace PigHunter.AR
             }
             if (GUI.Button(new Rect(panel.x + panel.width * 0.6f, panel.y + 125f * UiScale, panel.width * 0.4f - 12f, 65f * UiScale), "Сбросить все", button))
             { Cancel("Обведите новую зону."); ClearZone(); drawingMode = true; }
-            GUI.enabled = !saving && !dragging;
-            if (GUI.Button(new Rect(panel.x + 12f, panel.y + 200f * UiScale, panel.width - 24f, 55f * UiScale),
-                manualHeight ? "Высота вручную (нажмите для авто)" : "Высота авто (нажмите для ручной)", button)) manualHeight = !manualHeight;
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 260f * UiScale, panel.width - 24f, 70f * UiScale),
-                manualHeight ? "Поверхность ниже телефона на " + surfaceBelowCamera.ToString("F2") + " м"
-                    : "Авто: начните обводку в середине нужной поверхности.", label);
-            if (manualHeight)
-                surfaceBelowCamera = GUI.HorizontalSlider(new Rect(panel.x + 20f, panel.y + 315f * UiScale,
-                    panel.width - 40f, 30f * UiScale), surfaceBelowCamera, 0.15f, 2f);
             GUI.enabled = true;
         }
     }
