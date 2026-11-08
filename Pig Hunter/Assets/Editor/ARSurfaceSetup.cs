@@ -27,18 +27,23 @@ namespace PigHunter.Editor
             if (depth == null) depth = Undo.AddComponent<AROcclusionManager>(cameraObject);
             Undo.RecordObject(depth, "Enable automatic surface depth");
             depth.requestedEnvironmentDepthMode = EnvironmentDepthMode.Fastest;
-            // Request measurements without hiding the user-drawn surface behind real objects.
-            depth.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.NoOcclusion;
+            // Use measured environment depth to hide virtual objects behind real surfaces.
+            depth.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.PreferEnvironmentOcclusion;
             EditorUtility.SetDirty(depth);
             const string folder = "Assets/AR";
             if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets", "AR");
             const string boundaryPath = folder + "/PlaneBoundary.mat";
             if (AssetDatabase.LoadAssetAtPath<Material>(boundaryPath) == null)
             {
-                var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                var material = new Material(Shader.Find("PigHunter/Zone Overlay"));
                 material.SetColor("_BaseColor", new Color(0.2f, 1f, 0.5f));
                 AssetDatabase.CreateAsset(material, boundaryPath);
             }
+            // Editing guides must remain readable even when environment depth is imprecise.
+            var boundary = AssetDatabase.LoadAssetAtPath<Material>(boundaryPath);
+            boundary.shader = Shader.Find("PigHunter/Zone Overlay");
+            boundary.renderQueue = 3101;
+            EditorUtility.SetDirty(boundary);
             var manager = origin.GetComponent<ARPlaneManager>();
             if (manager == null) manager = Undo.AddComponent<ARPlaneManager>(origin.gameObject);
             Undo.RecordObject(manager, "Configure AR surfaces");
@@ -62,7 +67,7 @@ namespace PigHunter.Editor
             var fill = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
             if (fill == null)
             {
-                fill = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "Drawn Surface" };
+                fill = new Material(Shader.Find("PigHunter/Zone Overlay")) { name = "Drawn Surface" };
                 fill.SetColor("_BaseColor", new Color(0.1f, 0.8f, 0.6f, 0.22f));
                 fill.SetFloat("_Surface", 1f);
                 fill.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -73,6 +78,9 @@ namespace PigHunter.Editor
                 fill.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
                 AssetDatabase.CreateAsset(fill, materialPath);
             }
+            fill.shader = Shader.Find("PigHunter/Zone Overlay");
+            fill.renderQueue = 3100;
+            EditorUtility.SetDirty(fill);
             var serialized = new SerializedObject(drawing);
             serialized.FindProperty("boundaryMaterial").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<Material>("Assets/AR/PlaneBoundary.mat");

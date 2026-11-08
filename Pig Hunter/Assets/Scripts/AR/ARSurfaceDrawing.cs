@@ -30,15 +30,13 @@ namespace PigHunter.AR
         private readonly List<GameObject> savedZones = new List<GameObject>();
         private readonly List<Mesh> savedMeshes = new List<Mesh>();
         private ARSurfaceMemory memory;
-        private AROcclusionManager occlusion;
-        private bool depthReported;
-        private float nextDepthCheck;
         private readonly List<float> measuredHeights = new List<float>();
         private static readonly Vector2[] DepthOffsets = { Vector2.left, Vector2.right, Vector2.up, Vector2.down };
         private bool saving;
         private int saveVersion;
         private LineRenderer outline;
         private bool drawingMode = true;
+        private bool zonesVisible = true;
         private bool dragging;
         private GameObject selectedZone;
         private Vector3 selectedLocalPoint;
@@ -46,7 +44,7 @@ namespace PigHunter.AR
         private float selectedHeightOffset;
         [SerializeField, Min(0.05f)] private float heightAdjustmentRange = 0.5f;
         [SerializeField, Min(0.05f)] private float maximumHeightAdjustment = 2f;
-        private bool CanAdjustHeight => selectedZone != null && !drawingMode && !saving
+        private bool CanAdjustHeight => zonesVisible && selectedZone != null && !drawingMode && !saving
             && ARSession.state == ARSessionState.SessionTracking && memory.IsTracked(selectedZone);
         private Rect HeightPanel => new Rect(Panel.x, Panel.y - 155f * UiScale, Panel.width, 140f * UiScale);
         private bool waitForSelectionRelease;
@@ -62,7 +60,6 @@ namespace PigHunter.AR
             raycasts = GetComponent<ARRaycastManager>();
             planes = GetComponent<ARPlaneManager>();
             memory = GetComponent<ARSurfaceMemory>();
-            if (Camera.main != null) occlusion = Camera.main.GetComponent<AROcclusionManager>();
         }
 
         private float UiScale => Screen.width / 1080f;
@@ -78,20 +75,6 @@ namespace PigHunter.AR
                 message = "Исходная зона недоступна. Выберите зону заново.";
             }
             if (!choosingAlignment && highlightUntil > 0f && Time.time >= highlightUntil) ClearAlignment();
-            if (!depthReported && occlusion != null && Time.time >= nextDepthCheck)
-            {
-                nextDepthCheck = Time.time + 2f;
-                if (occlusion.TryAcquireEnvironmentDepthCpuImage(out XRCpuImage image))
-                {
-                    using (image) Debug.Log("Pig Hunter: Depth API frame available " + image.width + "x" + image.height);
-                    depthReported = true;
-                }
-                else if (occlusion.descriptor != null && occlusion.descriptor.environmentDepthImageSupported == Supported.Unsupported)
-                {
-                    Debug.Log("Pig Hunter: Depth API unsupported; automatic height uses detected planes.");
-                    depthReported = true;
-                }
-            }
             if (saving) return;
             if (!drawingMode)
             {
@@ -270,12 +253,29 @@ namespace PigHunter.AR
             zone.AddComponent<MeshFilter>().sharedMesh = zoneMesh;
             zone.AddComponent<MeshRenderer>().sharedMaterial = surfaceMaterial;
             zone.AddComponent<MeshCollider>().sharedMesh = zoneMesh;
+            SetZoneVisuals(zone, zonesVisible);
             savedZones.Add(zone);
             savedMeshes.Add(zoneMesh);
             dragging = false;
             drawingMode = false;
             int count = GetComponent<ARTestObjectSpawner>().Generate(zone);
             message = "Зона закреплена. Тестовых объектов: " + count + ". Коснитесь зоны для выбора действия.";
+        }
+
+        private void SetZonesVisible(bool visible)
+        {
+            zonesVisible = visible;
+            selectedZone = null;
+            waitForSelectionRelease = false;
+            ClearAlignment();
+            foreach (var surface in savedZones) SetZoneVisuals(surface, visible);
+        }
+
+        private static void SetZoneVisuals(GameObject surface, bool visible)
+        {
+            if (surface == null) return;
+            // Only the zone itself: child spheres and crystals remain visible.
+            foreach (Renderer renderer in surface.GetComponents<Renderer>()) renderer.enabled = visible;
         }
 
         private void DeleteZone(GameObject surface)
@@ -341,7 +341,7 @@ namespace PigHunter.AR
         private bool TryGetZoneMenu(out Rect menu)
         {
             menu = default;
-            if (selectedZone == null || drawingMode || saving || Camera.main == null
+            if (!zonesVisible || selectedZone == null || drawingMode || saving || Camera.main == null
                 || ARSession.state != ARSessionState.SessionTracking || !memory.IsTracked(selectedZone)) return false;
             Vector3 screen = Camera.main.WorldToScreenPoint(selectedZone.transform.TransformPoint(selectedLocalPoint));
             if (screen.z <= Camera.main.nearClipPlane || screen.x < 0f || screen.x > Screen.width
@@ -362,6 +362,7 @@ namespace PigHunter.AR
             nearest = default;
             surface = null;
             float distance = 20f;
+            if (!zonesVisible) return false;
             foreach (var item in savedZones)
             {
                 if (item == null || !memory.IsTracked(item)) continue;
@@ -460,16 +461,18 @@ namespace PigHunter.AR
             if (GUI.Button(new Rect(panel.x + panel.width * 0.6f, panel.y + 125f * UiScale, panel.width * 0.4f - 12f, 65f * UiScale), "Сбросить все", button))
             { Cancel("Обведите новую зону."); ClearZone(); drawingMode = true; }
             GUI.enabled = !saving && !drawingMode && !choosingAlignment && ARSession.state == ARSessionState.SessionTracking;
-            if (GUI.Button(new Rect(panel.x + 12f, panel.y + 205f * UiScale, panel.width - 24f, 65f * UiScale), "Создать объекты заново", button))
+            if (GUI.Button(new Rect(panel.x + 12f, panel.y + 205f * UiScale, panel.width * 0.65f - 18f, 65f * UiScale), "Создать объекты заново", button))
             {
                 int count = 0;
                 foreach (var surface in savedZones)
                     if (surface != null && memory.IsTracked(surface)) count += GetComponent<ARTestObjectSpawner>().Generate(surface);
                 message = "Создано тестовых объектов: " + count + ". Если их мало, увеличьте зону.";
             }
+            GUI.enabled = !saving;
+            if (GUI.Button(new Rect(panel.x + panel.width * 0.65f, panel.y + 205f * UiScale,
+                panel.width * 0.35f - 12f, 65f * UiScale), zonesVisible ? "Скрыть зоны" : "Показать зоны", button))
+                SetZonesVisible(!zonesVisible);
             GUI.enabled = true;
         }
     }
 }
-
-
