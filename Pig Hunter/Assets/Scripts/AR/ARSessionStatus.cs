@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 namespace PigHunter.AR
 {
@@ -52,39 +53,28 @@ namespace PigHunter.AR
             if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
                 return "Нужен доступ к камере\nРазрешите его в запросе Android или в настройках приложения.";
 #endif
-            switch (ARSession.state)
+            return ARSession.state switch
             {
-                case ARSessionState.Unsupported:
-                    return "AR недоступна\nПроверьте поддержку ARCore и сервисы Google Play для AR.";
-                case ARSessionState.CheckingAvailability:
-                    return "Проверяем поддержку AR…";
-                case ARSessionState.NeedsInstall:
-                case ARSessionState.Installing:
-                    return "Нужны сервисы Google Play для AR\nСледуйте инструкциям Android для установки или обновления.";
-                case ARSessionState.Ready:
-                    return "Запускаем AR-камеру…";
-                case ARSessionState.SessionInitializing:
-                    return GetTrackingHint();
-                case ARSessionState.SessionTracking:
-                    return "AR готова\nПоложение телефона отслеживается.";
-                default:
-                    return "Подготовка AR…\nДержите камеру открытой и дождитесь запуска.";
-            }
+                ARSessionState.Unsupported => "AR недоступна\nПроверьте поддержку ARCore и сервисы Google Play для AR.",
+                ARSessionState.CheckingAvailability => "Проверяем поддержку AR…",
+                ARSessionState.NeedsInstall or ARSessionState.Installing =>
+                    "Нужны сервисы Google Play для AR\nСледуйте инструкциям Android для установки или обновления.",
+                ARSessionState.Ready => "Запускаем AR-камеру…",
+                ARSessionState.SessionInitializing => GetTrackingHint(),
+                ARSessionState.SessionTracking => "AR готова\nПоложение телефона отслеживается.",
+                _ => "Подготовка AR…\nДержите камеру открытой и дождитесь запуска."
+            };
         }
 
         private static string GetTrackingHint()
         {
-            switch (ARSession.notTrackingReason)
+            return ARSession.notTrackingReason switch
             {
-                case UnityEngine.XR.ARSubsystems.NotTrackingReason.InsufficientLight:
-                    return "Слишком темно\nПерейдите в хорошо освещённое место.";
-                case UnityEngine.XR.ARSubsystems.NotTrackingReason.InsufficientFeatures:
-                    return "Камере мало ориентиров\nНаведите её на предметы с заметной фактурой.";
-                case UnityEngine.XR.ARSubsystems.NotTrackingReason.ExcessiveMotion:
-                    return "Двигайте телефон медленнее\nДождитесь восстановления трекинга.";
-                default:
-                    return "Ищем ориентиры…\nМедленно осмотрите пространство камерой.";
-            }
+                NotTrackingReason.InsufficientLight => "Слишком темно\nПерейдите в хорошо освещённое место.",
+                NotTrackingReason.InsufficientFeatures => "Камере мало ориентиров\nНаведите её на предметы с заметной фактурой.",
+                NotTrackingReason.ExcessiveMotion => "Двигайте телефон медленнее\nДождитесь восстановления трекинга.",
+                _ => "Ищем ориентиры…\nМедленно осмотрите пространство камерой."
+            };
         }
     }
 }
