@@ -1,0 +1,192 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2354585844916012267
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4919616288864943992}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4919616288864943992
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2354585844916012267}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.56448513, y: 0.56448513, z: 0.56448513}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4774023819512202532}
+  m_Father: {fileID: 4815974068939694335}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5043122274675402547
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4815974068939694335}
+  - component: {fileID: 7592046951204599517}
+  m_Layer: 0
+  m_Name: Slingshot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4815974068939694335
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5043122274675402547}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4919616288864943992}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7592046951204599517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5043122274675402547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f287133f3fedacd40929d5ebedf9066c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PigHunter.Gameplay.SlingshotController
+  arCamera: {fileID: 0}
+  visual: {fileID: 4919616288864943992}
+  viewportPosition: {x: 0.5, y: 0.31}
+  viewportHeight: 0.264
+  cameraDistance: 0.5
+  modelHeight: 0.225014
+  surfaceDrawing: {fileID: 0}
+  pouch: {fileID: 0}
+  rubberBones: []
+  fullPullScreenFraction: 0.15
+  maximumPullDistance: 0.12
+--- !u!1001 &5028836485671559887
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4919616288864943992}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.000242602
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.03823565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.00632001
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: b77a07966ff9c9c47b80f1aebaf77168, type: 2}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_ReceiveShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0.000957869
+      objectReference: {fileID: 0}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: -0.050056785
+      objectReference: {fileID: 0}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.065709524
+      objectReference: {fileID: 0}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -1931071925047474783, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: af5776894938f80458dc192d372cba18, type: 2}
+    - target: {fileID: 919132149155446097, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_Name
+      value: Slingshot
+      objectReference: {fileID: 0}
+    - target: {fileID: 1317628271775696062, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4653784852428785486, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+--- !u!4 &4774023819512202532 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: bc98b258607bfe5468ac3ddb6842fc99, type: 3}
+  m_PrefabInstance: {fileID: 5028836485671559887}
+  m_PrefabAsset: {fileID: 0}

@@ -36,6 +36,9 @@ namespace PigHunter.AR
         private int saveVersion;
         private LineRenderer outline;
         private bool drawingMode = true;
+        [SerializeField] private PigHunter.Gameplay.SlingshotController slingshot;
+        public bool CanUseSlingshot => !drawingMode && !saving && selectedZone == null
+            && !choosingAlignment && ARSession.state == ARSessionState.SessionTracking;
         private bool zonesVisible = true;
         private bool dragging;
         private GameObject selectedZone;
@@ -69,6 +72,7 @@ namespace PigHunter.AR
 
         private void Update()
         {
+            if (slingshot != null && slingshot.ConsumesTouch) return;
             if (choosingAlignment && alignmentSource == null)
             {
                 ClearAlignment();
@@ -413,6 +417,9 @@ namespace PigHunter.AR
 
         private void OnGUI()
         {
+            // A pull may end over the preparation buttons; keep that gesture owned by the slingshot.
+            if (slingshot != null && slingshot.ConsumesTouch && Event.current.isMouse)
+                Event.current.Use();
             var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(28f * UiScale), wordWrap = true };
             var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(28f * UiScale) };
             if (CanAdjustHeight)
