@@ -19,7 +19,7 @@ namespace PigHunter.AR
             if (!preferWideAngle) yield break;
 #if UNITY_ANDROID && !UNITY_EDITOR
             var cameraManager = GetComponent<ARCameraManager>();
-            var session = FindFirstObjectByType<ARSession>();
+            var session = FindFirstObjectByType<ARSession>(FindObjectsInactive.Include);
             while (ARSession.state != ARSessionState.SessionTracking)
                 yield return null;
             if (!preferWideAngle || session == null || session.subsystem == null) yield break;

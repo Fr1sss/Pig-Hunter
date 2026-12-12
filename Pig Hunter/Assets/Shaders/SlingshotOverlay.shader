@@ -1,6 +1,11 @@
 Shader "PigHunter/Slingshot Overlay"
 {
-    Properties { _BaseMap("Texture", 2D) = "white" {} }
+    Properties
+    {
+        _BaseMap("Texture", 2D) = "white" {}
+        _BaseColor("Color", Color) = (1, 1, 1, 1)
+        _Cutoff("Alpha Cutoff", Range(0, 1)) = 0
+    }
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Overlay" }
@@ -16,6 +21,8 @@ Shader "PigHunter/Slingshot Overlay"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            half4 _BaseColor;
+            half _Cutoff;
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             Varyings Vert(Attributes input)
@@ -27,7 +34,9 @@ Shader "PigHunter/Slingshot Overlay"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                return half4(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb, 1);
+                half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+                clip(color.a - _Cutoff);
+                return half4(color.rgb, 1);
             }
             ENDHLSL
         }

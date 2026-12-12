@@ -118,7 +118,7 @@ namespace PigHunter.Editor
             EditorSceneManager.SaveScene(scene, path);
         }
 
-        [MenuItem("Pig Hunter/AR/Build development APK")]
+        [MenuItem("Pig Hunter/AR/Build full APK")]
         public static void BuildApk()
         {
             Directory.CreateDirectory("Builds/Android");
@@ -126,8 +126,8 @@ namespace PigHunter.Editor
             {
                 scenes = new[] { ScenePath },
                 target = BuildTarget.Android,
-                locationPathName = "Builds/Android/PigHunter-AR.apk",
-                options = BuildOptions.Development
+                locationPathName = "Builds/Android/PigHunter-Full.apk",
+                options = BuildOptions.None
             });
             Directory.CreateDirectory("Logs");
             File.WriteAllText("Logs/ARBuildResult.txt", report.summary.result + "\nErrors: " +
@@ -135,7 +135,7 @@ namespace PigHunter.Editor
                 "\nDuration: " + report.summary.totalTime + "\nOutput: " + report.summary.outputPath);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Android build failed. See Logs/ARBuildResult.txt and Console.");
-            Debug.Log("Pig Hunter: development APK built at " + report.summary.outputPath);
+            Debug.Log("Pig Hunter: full APK built at " + report.summary.outputPath);
         }
     }
 }

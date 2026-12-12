@@ -16,11 +16,7 @@ namespace PigHunter.AR
         public async Awaitable<bool> Remember(GameObject surface)
         {
             if (surface == null || anchors == null || anchors.subsystem == null) return false;
-            var line = surface.GetComponent<LineRenderer>();
-            Vector3 centre = Vector3.zero;
-            for (int i = 0; i < line.positionCount; i++)
-                centre += surface.transform.TransformPoint(line.GetPosition(i));
-            centre /= Mathf.Max(1, line.positionCount);
+            Vector3 centre = surface.transform.position;
             // Detach before awaiting: the original plane can disappear during the request.
             surface.transform.SetParent(transform, true);
             try

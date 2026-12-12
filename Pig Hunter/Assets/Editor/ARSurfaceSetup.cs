@@ -47,7 +47,7 @@ namespace PigHunter.Editor
             var manager = origin.GetComponent<ARPlaneManager>();
             if (manager == null) manager = Undo.AddComponent<ARPlaneManager>(origin.gameObject);
             Undo.RecordObject(manager, "Configure AR surfaces");
-            manager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
+            manager.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
             manager.planePrefab = null;
             EditorUtility.SetDirty(manager);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -63,28 +63,11 @@ namespace PigHunter.Editor
             var origin = UnityEngine.Object.FindFirstObjectByType<XROrigin>();
             var drawing = origin.GetComponent<PigHunter.AR.ARSurfaceDrawing>();
             if (drawing == null) drawing = Undo.AddComponent<PigHunter.AR.ARSurfaceDrawing>(origin.gameObject);
-            const string materialPath = "Assets/AR/DrawnSurface.mat";
-            var fill = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            if (fill == null)
-            {
-                fill = new Material(Shader.Find("PigHunter/Zone Overlay")) { name = "Drawn Surface" };
-                fill.SetColor("_BaseColor", new Color(0.1f, 0.8f, 0.6f, 0.22f));
-                fill.SetFloat("_Surface", 1f);
-                fill.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                fill.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                fill.SetFloat("_ZWrite", 0f);
-                fill.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                fill.SetOverrideTag("RenderType", "Transparent");
-                fill.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-                AssetDatabase.CreateAsset(fill, materialPath);
-            }
-            fill.shader = Shader.Find("PigHunter/Zone Overlay");
-            fill.renderQueue = 3100;
-            EditorUtility.SetDirty(fill);
             var serialized = new SerializedObject(drawing);
-            serialized.FindProperty("boundaryMaterial").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<Material>("Assets/AR/PlaneBoundary.mat");
-            serialized.FindProperty("surfaceMaterial").objectReferenceValue = fill;
+            serialized.FindProperty("zonePrefab").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AR/RectangularZone.prefab");
+            serialized.FindProperty("spaceUI").objectReferenceValue =
+                UnityEngine.Object.FindFirstObjectByType<PigHunter.AR.ARSpaceUI>();
             serialized.ApplyModifiedProperties();
             EditorSceneManager.MarkSceneDirty(origin.gameObject.scene);
             EditorSceneManager.SaveScene(origin.gameObject.scene);
