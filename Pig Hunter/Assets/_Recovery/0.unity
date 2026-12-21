@@ -770,7 +770,6 @@ GameObject:
   - component: {fileID: 1729809862}
   - component: {fileID: 1729809861}
   - component: {fileID: 1729809860}
-  - component: {fileID: 1729809866}
   - component: {fileID: 1729809867}
   m_Layer: 0
   m_Name: AR Camera
@@ -1028,19 +1027,6 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!114 &1729809866
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1729809858}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 794d3dbe5097530429d4849e53ae0559, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PigHunter.AR.ARCameraSelection
-  preferWideAngle: 1
 --- !u!114 &1729809867
 MonoBehaviour:
   m_ObjectHideFlags: 0
