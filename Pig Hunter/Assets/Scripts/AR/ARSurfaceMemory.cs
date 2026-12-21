@@ -4,11 +4,11 @@ using UnityEngine.XR.ARFoundation;
 
 namespace PigHunter.AR
 {
-    // Keeps saved geometry independent of ARCore plane merging and boundary updates.
+
     [RequireComponent(typeof(ARAnchorManager))]
     public sealed class ARSurfaceMemory : MonoBehaviour
     {
-        private readonly Dictionary<GameObject, ARAnchor> saved = new Dictionary<GameObject, ARAnchor>();
+        private readonly Dictionary<GameObject, ARAnchor> saved = new Dictionary<GameObject, ARAnchor>(); // пара зона и якорь
         private ARAnchorManager anchors;
 
         private void Awake() { anchors = GetComponent<ARAnchorManager>(); }
@@ -17,25 +17,23 @@ namespace PigHunter.AR
         {
             if (surface == null || anchors == null || anchors.subsystem == null) return false;
             Vector3 centre = surface.transform.position;
-            // Detach before awaiting: the original plane can disappear during the request.
-            surface.transform.SetParent(transform, true);
+            surface.transform.SetParent(transform, true);  // меняем родителя зоны с сохранением мирового положения, поворота и размера
             try
             {
-                var result = await anchors.TryAddAnchorAsync(new Pose(centre, surface.transform.rotation));
+                var result = await anchors.TryAddAnchorAsync(new Pose(centre, surface.transform.rotation)); // await приостанавливает Remember при попытке создания якоря
                 if (!result.status.IsSuccess() || result.value == null) return false;
-                if (this == null || surface == null)
+                if (this == null || surface == null) // проверка на наличие: таких же экземпляров или зон
                 {
                     RemoveAnchor(result.value);
                     return false;
                 }
-                surface.transform.SetParent(result.value.transform, true);
-                saved[surface] = result.value;
-                Debug.Log("Pig Hunter: surface anchored, " + result.value.trackableId);
+                surface.transform.SetParent(result.value.transform, true); // делаем якорь родителем зоны с сохранением положения в мире
+                saved[surface] = result.value; // сохр. связь между зоной и якорем по ключу surface
                 return true;
             }
             catch (System.Exception exception)
             {
-                Debug.LogWarning("Pig Hunter: surface anchor could not be created: " + exception.Message);
+                Debug.LogWarning("не удалось создать якорь" + exception.Message);
                 return false;
             }
         }
@@ -45,7 +43,6 @@ namespace PigHunter.AR
             if (surface == null) return;
             if (saved.TryGetValue(surface, out ARAnchor anchor))
             {
-                surface.transform.SetParent(transform, true);
                 saved.Remove(surface);
                 RemoveAnchor(anchor);
             }
@@ -67,7 +64,6 @@ namespace PigHunter.AR
 
         private void RemoveAnchor(ARAnchor anchor)
         {
-            // During scene teardown the manager can already be disabled.
             if (anchor != null && anchors != null && anchors.isActiveAndEnabled && anchors.subsystem != null)
                 anchors.TryRemoveAnchor(anchor);
         }
