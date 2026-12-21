@@ -23,7 +23,7 @@ namespace PigHunter.AR
             {
                 var result = await anchors.TryAddAnchorAsync(new Pose(centre, surface.transform.rotation)); // await приостанавливает Remember при попытке создани€ €кор€
                 if (!result.status.IsSuccess() || result.value == null) return false;
-                if (this == null || surface == null) // проверка на наличие: таких же экземпл€ров или зон
+                if (this == null || surface == null) // проверка на сохранность: компонента и зоны
                 {
                     RemoveAnchor(result.value);
                     return false;
