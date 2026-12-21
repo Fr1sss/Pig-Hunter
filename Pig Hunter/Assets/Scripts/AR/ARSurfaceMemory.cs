@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 namespace PigHunter.AR
 {
@@ -52,16 +53,9 @@ namespace PigHunter.AR
         public bool IsTracked(GameObject surface)
         {
             return surface != null && saved.TryGetValue(surface, out ARAnchor anchor) && anchor != null
-                && anchor.trackingState == UnityEngine.XR.ARSubsystems.TrackingState.Tracking;
+                && anchor.trackingState == TrackingState.Tracking;
         }
-
-        private void OnDestroy()
-        {
-            var oldAnchors = new List<ARAnchor>(saved.Values);
-            saved.Clear();
-            foreach (var anchor in oldAnchors) RemoveAnchor(anchor);
-        }
-
+      
         private void RemoveAnchor(ARAnchor anchor)
         {
             if (anchor != null && anchors != null && anchors.isActiveAndEnabled && anchors.subsystem != null)
