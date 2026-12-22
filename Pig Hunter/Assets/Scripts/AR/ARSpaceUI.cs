@@ -39,7 +39,7 @@ namespace PigHunter.AR
         [SerializeField] private Sprite[] levelLabels; // картинки с номерами уровней
         private Button[] levels; // кнопки уровней
 
-        // открыто ли главное меню
+        // открыто главное меню или нет
         public bool InMenu => mainMenu.activeSelf;
 
         // настраивает звук и кнопки
@@ -164,6 +164,7 @@ namespace PigHunter.AR
             if (InMenu) return;
             Rect area = Screen.safeArea;
             Vector2 screenSize = new Vector2(Screen.width, Screen.height);
+            // выставляем границы безопасной зоны экрана
             safeArea.anchorMin = area.min / screenSize;
             safeArea.anchorMax = area.max / screenSize;
             preparationPanel.gameObject.SetActive(!spawner.Started);
@@ -201,7 +202,7 @@ namespace PigHunter.AR
         public bool Contains(Vector2 screenPosition)
         {
             // проверяет касание области
-            bool Hit(Transform area) => RectTransformUtility.RectangleContainsScreenPoint((RectTransform)area, screenPosition);
+            bool Hit(Transform area) => RectTransformUtility.RectangleContainsScreenPoint((RectTransform)area, screenPosition); // локальная функция, проверяющая коорды касания внутри переданной области
             if (Hit(menuButton) || (preparationPanel.gameObject.activeSelf && Hit(preparationPanel))) return true;
             if (!heightPanel.activeSelf) return false;
             return Hit(heightPanel.transform) || Hit(heightPanel.GetComponentInChildren<Button>().transform);
