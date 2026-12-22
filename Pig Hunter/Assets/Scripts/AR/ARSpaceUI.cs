@@ -211,15 +211,13 @@ namespace PigHunter.AR
         // закрывает игру
         public void Exit()
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            // Скрываем окно до завершения AR-сессии.
-            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-            using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-            activity.Call<bool>("moveTaskToBack", true);
-#endif
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
+#if UNITY_ANDROID
+            // Скрываем окно до завершения AR сессии
+            UnityEngine.Android.AndroidApplication.currentActivity.Call<bool>("moveTaskToBack", true);
+#endif
             Application.Quit();
 #endif
         }
@@ -233,5 +231,4 @@ namespace PigHunter.AR
             heightPanel.SetActive(visible);
             SetHeight(0);
         }
-    }
-}
+    }}
