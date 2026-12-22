@@ -6,7 +6,6 @@ using UnityEngine.XR.ARSubsystems;
 
 namespace PigHunter.AR
 {
-    [RequireComponent(typeof(ARSurfaceMemory), typeof(ARRaycastManager))]
     public sealed class PigHunt : MonoBehaviour
     {
         [System.Serializable]
@@ -122,7 +121,6 @@ namespace PigHunter.AR
         // запускает охоту
         public void StartHunt()
         {
-            if (Started || zones.Count == 0) return;
             foreach (var preview in previews) preview.SetActive(false);
             Hunting = true;
             Kills = 0;
@@ -219,8 +217,6 @@ namespace PigHunter.AR
             if (!Hunting || Time.time >= deadline || !target.activeInHierarchy || !shots.Remove(bird)) return;
             bird.gameObject.SetActive(false);
             Destroy(bird.gameObject);
-            var pig = target.GetComponent<PigController>();
-            if (target != crystal && pig == null) return;
             if (target == crystal)
             {
                 crystalHitSound.PlayOneShot(crystalHitSound.clip);
@@ -229,6 +225,7 @@ namespace PigHunter.AR
                 Progress.Collect();
                 return;
             }
+            if (!target.TryGetComponent(out PigController pig)) return;
             pigHitSound.PlayOneShot(pigHitSound.clip);
             pig.Hide();
             Kills++;

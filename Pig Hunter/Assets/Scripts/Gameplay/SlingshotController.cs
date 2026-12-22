@@ -106,7 +106,7 @@ namespace PigHunter.Gameplay
             if (!pullSoundPlayed && pullFraction > MinimumPullToShoot)
             {
                 pullSoundPlayed = true;
-                if (pullSound != null && pullSound.clip != null) pullSound.Play();
+                pullSound.Play();
             }
         }
 
@@ -117,15 +117,16 @@ namespace PigHunter.Gameplay
             bird.linearVelocity = LaunchVelocity;
             Cosmetics.Apply(bird.gameObject, Cosmetics.Bird);
             surfaceDrawing.Hunt.Launch(bird);
-            if (shotSound != null && shotSound.clip != null) shotSound.Play();
+            shotSound.Play();
             Destroy(bird.gameObject, projectileLifetime);
         }
 
         // обновляет рогатку и траекторию
         private void LateUpdate()
         {
-            visual.gameObject.SetActive(surfaceDrawing.CanShowSlingshot);
-            if (!surfaceDrawing.CanShowSlingshot)
+            bool visible = surfaceDrawing.CanShowSlingshot;
+            visual.gameObject.SetActive(visible);
+            if (!visible)
             {
                 trajectory.enabled = false;
                 return;

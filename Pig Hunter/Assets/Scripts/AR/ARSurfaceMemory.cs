@@ -5,8 +5,6 @@ using UnityEngine.XR.ARSubsystems;
 
 namespace PigHunter.AR
 {
-
-    [RequireComponent(typeof(ARAnchorManager))]
     public sealed class ARSurfaceMemory : MonoBehaviour
     {
         private readonly Dictionary<GameObject, ARAnchor> saved = new Dictionary<GameObject, ARAnchor>(); // пара зона и якорь
@@ -18,27 +16,20 @@ namespace PigHunter.AR
         // создаёт якорь для зоны
         public async Awaitable<bool> Remember(GameObject surface)
         {
-            if (surface == null || anchors == null || anchors.subsystem == null) return false;
-            Vector3 centre = surface.transform.position;
-            surface.transform.SetParent(transform, true);  // меняем родителя зоны с сохранением мирового положения, поворота и размера
-            try
+            if (anchors.subsystem == null) return false;
+            var pose = new Pose(surface.transform.position, surface.transform.rotation);
+            var result = await anchors.TryAddAnchorAsync(pose);
+            if (!result.status.IsSuccess()) return false;
+
+            // Пока создавался якорь, зону или сам компонент могли удалить.
+            if (this == null || surface == null)
             {
-                var result = await anchors.TryAddAnchorAsync(new Pose(centre, surface.transform.rotation)); // await приостанавливает Remember при попытке создания якоря
-                if (!result.status.IsSuccess() || result.value == null) return false;
-                if (this == null || surface == null) // проверка на сохранность: компонента и зоны
-                {
-                    RemoveAnchor(result.value);
-                    return false;
-                }
-                surface.transform.SetParent(result.value.transform, true); // делаем якорь родителем зоны с сохранением положения в мире
-                saved[surface] = result.value; // сохр. связь между зоной и якорем по ключу surface
-                return true;
-            }
-            catch (System.Exception exception)
-            {
-                Debug.LogWarning("не удалось создать якорь" + exception.Message);
+                RemoveAnchor(result.value);
                 return false;
             }
+            surface.transform.SetParent(result.value.transform, true); // сохраняем положение зоны в мире
+            saved[surface] = result.value;
+            return true;
         }
 
         // освобождает якорь зоны
@@ -63,7 +54,7 @@ namespace PigHunter.AR
         // удаляет якорь
         private void RemoveAnchor(ARAnchor anchor)
         {
-            if (anchor != null && anchors != null && anchors.isActiveAndEnabled && anchors.subsystem != null)
+            if (anchor != null && anchors != null && anchors.isActiveAndEnabled)
                 anchors.TryRemoveAnchor(anchor);
         }
     }

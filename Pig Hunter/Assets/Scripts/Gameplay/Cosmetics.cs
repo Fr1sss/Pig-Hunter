@@ -27,7 +27,7 @@ namespace PigHunter.Gameplay
             properties.SetColor("_BaseColor", Colors[category * 3 + style]); // устанавливаем скин на нужную категорию
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true)) // находим компоненты Renderer на модели и ее дочерних объектах
             {
-                if (renderer.sharedMaterial != null && renderer.sharedMaterial.name == Materials[category]) // есть материла И имя материала совпадает с именем в массиве Materials
+                if (renderer.sharedMaterial.name == Materials[category])
                     renderer.SetPropertyBlock(properties); // передаем компоненту подготовленные параметры цвета
             }
             if (category == Pig) model.transform.Find("Crown").gameObject.SetActive(style == 2);

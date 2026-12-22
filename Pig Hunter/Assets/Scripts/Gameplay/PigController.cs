@@ -15,15 +15,13 @@ namespace PigHunter.Gameplay
         {
             hunt = owner;
             jump = pig.GetComponent<Animation>();
-            jump.playAutomatically = false;
-            jump.Stop();
             Cosmetics.Apply(gameObject, Cosmetics.Pig);
         }
 
         // запускает прыжок при наличии места
         private void Update()
         {
-            if (hunt == null || !hunt.Hunting || jump.isPlaying || Time.time < checkTime) return;
+            if (!hunt.Hunting || jump.isPlaying || Time.time < checkTime) return;
             checkTime = Time.time + 1.5f;
             if (!hunt.HasClearance(transform.position, 0.71f)) return;
             var state = jump[jump.clip.name];

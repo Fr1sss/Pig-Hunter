@@ -7,7 +7,6 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace PigHunter.AR
 {
-    [RequireComponent(typeof(ARRaycastManager), typeof(ARSurfaceMemory), typeof(PigHunt))]
     public sealed class ARSurfaceDrawing : MonoBehaviour
     {
         [SerializeField] private GameObject zonePrefab;
