@@ -10,6 +10,7 @@ namespace PigHunter.Gameplay
         private PigHunt hunt;
         private float checkTime;
 
+        // настраивает анимацию и вид пига
         public void Setup(PigHunt owner)
         {
             hunt = owner;
@@ -19,6 +20,7 @@ namespace PigHunter.Gameplay
             Cosmetics.Apply(gameObject, Cosmetics.Pig);
         }
 
+        // запускает прыжок при наличии места
         private void Update()
         {
             if (hunt == null || !hunt.Hunting || jump.isPlaying || Time.time < checkTime) return;
@@ -32,6 +34,7 @@ namespace PigHunter.Gameplay
             checkTime += state.length - 1.5f;
         }
 
+        // скрывает пига
         public void Hide() => pig.SetActive(false);
     }
 }

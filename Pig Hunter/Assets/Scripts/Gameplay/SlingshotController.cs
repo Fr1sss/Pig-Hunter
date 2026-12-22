@@ -30,21 +30,27 @@ namespace PigHunter.Gameplay
         private float? pressScreenY;
         private float pullFraction;
 
+        // начальная скорость птицы
         private Vector3 LaunchVelocity => restGrip.forward * (maximumLaunchSpeed * pullFraction);
+        // высота захвата на экране в пикселях
         private float GripScreenY => arCamera.WorldToScreenPoint(restGrip.position).y;
+        // расстояние полного натяжения в пикселях
         private float FullPullDistancePixels => GripScreenY - Screen.height * fullPullViewportY;
 
+        // обновляет оформление рогатки
         public void RefreshStyle()
         {
             Cosmetics.Apply(visual.gameObject, Cosmetics.Sling);
             Cosmetics.Apply(visual.gameObject, Cosmetics.Bird);
         }
 
+        // сбрасывает натяжение при паузе
         private void OnApplicationPause(bool paused)
         {
             if (paused) CancelPull();
         }
 
+        // возвращает рогатку в исходное положение
         private void OnDisable()
         {
             CancelPull();
@@ -52,17 +58,20 @@ namespace PigHunter.Gameplay
             trajectory.enabled = false;
         }
 
+        // сбрасывает натяжение при потере фокуса
         private void OnApplicationFocus(bool focused)
         {
             if (!focused) CancelPull();
         }
 
+        // отменяет натяжение
         private void CancelPull()
         {
             pressScreenY = null;
             pullFraction = 0;
         }
 
+        // обрабатывает натяжение и отпускание
         private void Update()
         {
             var pointer = Pointer.current;
@@ -101,6 +110,7 @@ namespace PigHunter.Gameplay
             }
         }
 
+        // запускает птицу
         private void Shoot()
         {
             Rigidbody bird = Instantiate(projectilePrefab, restGrip.position, restGrip.rotation);
@@ -111,6 +121,7 @@ namespace PigHunter.Gameplay
             Destroy(bird.gameObject, projectileLifetime);
         }
 
+        // обновляет рогатку и траекторию
         private void LateUpdate()
         {
             visual.gameObject.SetActive(surfaceDrawing.CanShowSlingshot);

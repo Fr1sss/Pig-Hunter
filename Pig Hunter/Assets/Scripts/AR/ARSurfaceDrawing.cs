@@ -24,16 +24,25 @@ namespace PigHunter.AR
         private Vector3? dragPoint;
         private bool drawing;
         private const string EditHint = "Переместите зону или задайте высоту";
+        // ссылка на контроллер охоты
         public PigHunt Hunt { get; private set; }
+        // показывать ли рогатку
         public bool CanShowSlingshot => Hunt.Hunting;
+        // можно ли натянуть рогатку
         public bool CanUseSlingshot => Hunt.CanShoot && Tracking;
+        // можно ли завершить разметку
         public bool CanFinishDrawing => drawing || selected != null;
+        // можно ли начать охоту
         public bool CanStartHunt => !Hunt.Started && !CanFinishDrawing && pending == null
             && Tracking && Hunt.Zones.Count > 0;
+        // подсказка по разметке
         public string Hint { get; private set; }
+        // отслеживает ли AR положение устройства
         private static bool Tracking => ARSession.state == ARSessionState.SessionTracking;
+        // проверяет касание интерфейса
         public bool OverUI(Vector2 position) => spaceUI.Contains(position);
 
+        // получает компоненты для работы с зонами
         private void Awake()
         {
             raycasts = GetComponent<ARRaycastManager>();
@@ -42,6 +51,7 @@ namespace PigHunter.AR
             Hunt = GetComponent<PigHunt>();
         }
 
+        // обрабатывает касания при разметке
         private void Update()
         {
             var touch = Touchscreen.current?.primaryTouch;
@@ -82,6 +92,7 @@ namespace PigHunter.AR
                 MoveZone(ray);
         }
 
+        // начинает перетаскивание зоны
         private void BeginDrag(Ray ray)
         {
             foreach (var zone in Hunt.Zones)
@@ -93,6 +104,7 @@ namespace PigHunter.AR
             }
         }
 
+        // перемещает зону
         private void MoveZone(Ray ray)
         {
             Transform zone = selected.transform;
@@ -111,6 +123,7 @@ namespace PigHunter.AR
             basePosition += zone.localPosition - before;
         }
 
+        // находит пересечение луча с плоскостью
         private Vector3? PointOnPlane(Ray ray, Vector3 origin)
         {
             var plane = new Plane(Vector3.up, origin);
@@ -118,6 +131,7 @@ namespace PigHunter.AR
             return ray.GetPoint(distance);
         }
 
+        // проверяет, мешает ли стена перемещению
         private bool Blocked(Transform zone, Vector3 move)
         {
             Vector3 x = zone.TransformVector(Vector3.right * 0.5f);
@@ -165,6 +179,7 @@ namespace PigHunter.AR
             return false;
         }
 
+        // проверяет одновременные касания
         private static bool MultipleTouches()
         {
             int count = 0;
@@ -173,6 +188,7 @@ namespace PigHunter.AR
             return false;
         }
 
+        // ищет поверхность под пальцем
         private bool Surface(Vector2 position)
         {
             if (!raycasts.Raycast(position, hits, TrackableType.Depth | TrackableType.PlaneWithinPolygon)) return false;
@@ -187,6 +203,7 @@ namespace PigHunter.AR
             return false;
         }
 
+        // закрепляет зону на якоре
         private async void SaveZone()
         {
             var zone = draft;
@@ -212,6 +229,7 @@ namespace PigHunter.AR
             Select(zone);
         }
 
+        // отменяет текущий жест
         private void CancelGesture()
         {
             dragPoint = null;
@@ -219,6 +237,7 @@ namespace PigHunter.AR
             draft = null;
         }
 
+        // переключает режим разметки
         public void ToggleDrawing()
         {
             if (Hunt.Started || pending != null) return;
@@ -230,6 +249,7 @@ namespace PigHunter.AR
             }
         }
 
+        // выбирает зону
         private void Select(GameObject zone)
         {
             selected = zone;
@@ -238,6 +258,7 @@ namespace PigHunter.AR
             spaceUI.ShowHeight(true);
         }
 
+        // меняет высоту выбранной зоны
         public void ChangeSelectedHeight(float offset)
         {
             if (!Tracking || !memory.IsTracked(selected)) return;
@@ -250,6 +271,7 @@ namespace PigHunter.AR
             Hint = offset < minimum ? "Достигнута поверхность" : EditHint;
         }
 
+        // определяет высоту пола
         private float FloorHeight(Transform zone, Vector3 position)
         {
             // Якорь сохраняет исходную высоту даже при потере плоскости.
@@ -271,12 +293,14 @@ namespace PigHunter.AR
             return floor;
         }
 
+        // удаляет выбранную зону
         public void DeleteSelected()
         {
             if (selected != null) Hunt.RemoveZone(selected);
             EndEdit();
         }
 
+        // завершает редактирование зон
         public void EndEdit()
         {
             CancelGesture();
@@ -286,6 +310,7 @@ namespace PigHunter.AR
             spaceUI.ShowHeight(false);
         }
 
+        // переключает видимость разметки
         public void ShowZones(bool show)
         {
             foreach (var zone in Hunt.Zones)
@@ -293,6 +318,7 @@ namespace PigHunter.AR
                     if (renderer.gameObject.layer == zone.layer) renderer.enabled = show;
         }
 
+        // скрывает разметку и запускает охоту
         public void StartHunt()
         {
             if (!CanStartHunt) return;
@@ -300,6 +326,7 @@ namespace PigHunter.AR
             Hunt.StartHunt();
         }
 
+        // удаляет все зоны
         public void ResetZones()
         {
             if (Hunt.Started) return;
@@ -307,6 +334,7 @@ namespace PigHunter.AR
             while (Hunt.Zones.Count > 0) Hunt.RemoveZone(Hunt.Zones[0]);
         }
 
+        // отменяет жест при отключении
         private void OnDisable()
         {
             pending = null;

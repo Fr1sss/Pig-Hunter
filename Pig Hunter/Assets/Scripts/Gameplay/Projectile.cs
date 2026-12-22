@@ -7,6 +7,7 @@ namespace PigHunter.Gameplay
     {
         public PigHunt Hunt { private get; set; }
 
+        // передаёт попадание в обработку
         private void OnCollisionEnter(Collision collision)
         {
             if (collision.gameObject.layer != gameObject.layer)

@@ -19,6 +19,7 @@ namespace PigHunter.Gameplay
             Color.white, new(0.4f, 1f, 2.8f), new(1.5f, 0.95f, 0.45f) // пиг
         };
 
+        // применяет выбранное оформление
         public static void Apply(GameObject model, int category)
         {
             int style = Progress.Selected(category);

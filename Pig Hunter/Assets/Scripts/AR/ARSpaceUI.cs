@@ -39,8 +39,10 @@ namespace PigHunter.AR
         [SerializeField] private Sprite[] levelLabels; // картинки с номерами уровней
         private Button[] levels; // кнопки уровней
 
+        // открыто ли главное меню
         public bool InMenu => mainMenu.activeSelf;
 
+        // настраивает звук и кнопки
         private void Awake()
         {
             musicVolume.value = PlayerPrefs.GetFloat("MusicVolume", music.volume);
@@ -51,33 +53,37 @@ namespace PigHunter.AR
             SetEffects(effectsVolume.value);
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             levels = new Button[spawner.LevelCount];
-            for (int i = 0; i < levels.Length; i++)
+            for (int i = 0; i < levels.Length; i++) // cоздание кнопок уровней и назначение обработчиков нажатия
             {
                 int index = i;
                 levels[i] = i == 0 ? levelTemplate : Instantiate(levelTemplate, levelTemplate.transform.parent);
                 levels[i].onClick.AddListener(() => Play(index));
             }
-            for (int i = 0; i < items.Length; i++)
+            for (int i = 0; i < items.Length; i++) // назначение обработчиков нажатия кнопкам выбора оформления
             {
                 int index = i;
                 items[i].onClick.AddListener(() => SelectStyle(index));
             }
         }
 
+        // сохраняет громкость
         public void SaveVolume() => PlayerPrefs.Save();
 
+        // меняет громкость музыки
         private void SetMusic(float value)
         {
             music.volume = value;
             PlayerPrefs.SetFloat("MusicVolume", value);
         }
 
+        // меняет громкость эффектов
         private void SetEffects(float value)
         {
             foreach (var source in effects) source.volume = value;
             PlayerPrefs.SetFloat("EffectsVolume", value);
         }
 
+        // показывает доступные уровни
         public void Levels()
         {
             levelsPanel.SetActive(true);
@@ -91,8 +97,10 @@ namespace PigHunter.AR
             }
         }
 
+        // возвращает цену оформления
         private int Price(int index) => index % 3 == 1 ? standardPrice : premiumPrice;
 
+        // покупает или выбирает оформление
         private void SelectStyle(int index)
         {
             clickSound.Play();
@@ -100,6 +108,7 @@ namespace PigHunter.AR
             Shop();
         }
 
+        // обновляет витрину магазина
         public void Shop()
         {
             shopPanel.SetActive(true);
@@ -115,6 +124,7 @@ namespace PigHunter.AR
             }
         }
 
+        // открывает выбранный уровень
         public void Play(int index)
         {
             clickSound.Play();
@@ -124,6 +134,7 @@ namespace PigHunter.AR
             PrepareLevel(index, showGame: true);
         }
 
+        // готовит уровень и интерфейс
         private void PrepareLevel(int index, bool showGame)
         {
             drawing.EndEdit();
@@ -134,10 +145,14 @@ namespace PigHunter.AR
             GetComponent<GraphicRaycaster>().enabled = showGame;
         }
 
+        // открывает главное меню
         public void Menu() => PrepareLevel(spawner.Number - 1, showGame: false);
+        // перезапускает уровень
         public void Retry() => Play(spawner.Number - 1);
+        // открывает следующий уровень
         public void Next() => Play(spawner.Number);
 
+        // обновляет игровой интерфейс
         private void Update()
         {
             if (InMenu) return;
@@ -167,6 +182,7 @@ namespace PigHunter.AR
             }
         }
 
+        // возвращает подсказку по состоянию AR
         private string ArStatusMessage() => ARSession.state switch
         {
             ARSessionState.Unsupported => "Устройство не поддерживает AR.",
@@ -175,14 +191,17 @@ namespace PigHunter.AR
             _ => "Подготовка AR…"
         };
 
+        // проверяет касание интерфейса
         public bool Contains(Vector2 screenPosition)
         {
+            // проверяет касание области
             bool Hit(Transform area) => RectTransformUtility.RectangleContainsScreenPoint((RectTransform)area, screenPosition);
             if (Hit(menuButton) || (preparationPanel.gameObject.activeSelf && Hit(preparationPanel))) return true;
             if (!heightPanel.activeSelf) return false;
             return Hit(heightPanel.transform) || Hit(heightPanel.GetComponentInChildren<Button>().transform);
         }
 
+        // закрывает игру
         public void Exit()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -198,8 +217,10 @@ namespace PigHunter.AR
 #endif
         }
 
+        // обновляет ползунок высоты
         public void SetHeight(float value) => heightSlider.SetValueWithoutNotify(value);
 
+        // показывает или скрывает настройку высоты
         public void ShowHeight(bool visible)
         {
             heightPanel.SetActive(visible);

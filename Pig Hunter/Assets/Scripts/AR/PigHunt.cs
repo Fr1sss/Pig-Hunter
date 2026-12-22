@@ -15,6 +15,7 @@ namespace PigHunter.AR
             [Min(1)] public int pigs, seconds, birds;
             [Min(0)] public int crystals;
 
+            // задаёт параметры уровня
             public Level(int pigs, int seconds, int birds)
             {
                 this.pigs = pigs;
@@ -50,32 +51,48 @@ namespace PigHunter.AR
         private float deadline, nextGroup;
         private int selected;
 
+        // настройки выбранного уровня
         public Level Current => levels[selected];
+        // сколько пигов нужно сбить
         public int Target => Mathf.Max(Current.pigs, zones.Count);
+        // номер выбранного уровня
         public int Number => selected + 1;
+        // количество уровней
         public int LevelCount => levels.Length;
+        // идёт ли охота
         public bool Hunting { get; private set; }
+        // завершена ли охота
         public bool Finished { get; private set; }
+        // началась ли охота
         public bool Started => Hunting || Finished;
+        // пройден ли уровень
         public bool Won => Finished && Kills == Target;
+        // количество сбитых пигов
         public int Kills { get; private set; }
+        // остаток птиц
         public int Birds { get; private set; }
+        // сколько секунд осталось
         public int SecondsLeft => Mathf.Max(0, Mathf.CeilToInt(deadline - Time.time));
+        // можно ли стрелять
         public bool CanShoot => Hunting && Time.time < deadline && Birds > 0;
+        // список игровых зон
         public IReadOnlyList<GameObject> Zones => zones;
 
+        // получает компоненты AR
         private void Awake()
         {
             memory = GetComponent<ARSurfaceMemory>();
             raycasts = GetComponent<ARRaycastManager>();
         }
 
+        // добавляет зону
         public void AddZone(GameObject zone)
         {
             zones.Add(zone);
             previews.Add(CreateGroup(zone, 1, Current.crystals > 0 && crystalChance > 0));
         }
 
+        // удаляет зону
         public void RemoveZone(GameObject zone)
         {
             int index = zones.IndexOf(zone);
@@ -84,6 +101,7 @@ namespace PigHunter.AR
             memory.Forget(zone);
         }
 
+        // готовит зоны к уровню
         public void Prepare(int index)
         {
             ClearRound();
@@ -96,6 +114,7 @@ namespace PigHunter.AR
             }
         }
 
+        // запускает охоту
         public void StartHunt()
         {
             if (Started || zones.Count == 0) return;
@@ -109,6 +128,7 @@ namespace PigHunter.AR
             nextGroup = Time.time + spawnCooldown;
         }
 
+        // обновляет ход охоты
         private void Update()
         {
             bool tracking = ARSession.state == ARSessionState.SessionTracking;
@@ -147,6 +167,7 @@ namespace PigHunter.AR
             group = CreateGroup(lastZone, groupLeft, bonus);
         }
 
+        // создаёт группу пигов
         private GameObject CreateGroup(GameObject zone, int count, bool bonus)
         {
             var root = new GameObject("Group");
@@ -168,6 +189,7 @@ namespace PigHunter.AR
             return root;
         }
 
+        // размещает объект в зоне
         private static GameObject Place(GameObject prefab, Transform parent, float x, float z, float size)
         {
             Vector3 scale = parent.lossyScale;
@@ -178,6 +200,7 @@ namespace PigHunter.AR
             return item;
         }
 
+        // учитывает запущенную птицу
         public void Launch(Rigidbody bird)
         {
             Birds--;
@@ -185,6 +208,7 @@ namespace PigHunter.AR
             bird.GetComponent<Projectile>().Hunt = this;
         }
 
+        // обрабатывает попадание птицы
         public void Hit(GameObject target, Rigidbody bird)
         {
             if (!Hunting || Time.time >= deadline || !target.activeInHierarchy || !shots.Remove(bird)) return;
@@ -213,6 +237,7 @@ namespace PigHunter.AR
             if (Kills == Target) Finish();
         }
 
+        // завершает охоту
         private void Finish()
         {
             Hunting = false;
@@ -222,6 +247,7 @@ namespace PigHunter.AR
             (Won ? victorySound : defeatSound).Play();
         }
 
+        // удаляет объекты раунда
         private void ClearRound()
         {
             if (group != null) group.SetActive(false);
@@ -232,6 +258,7 @@ namespace PigHunter.AR
             shots.Clear();
         }
 
+        // проверяет место для прыжка
         public bool HasClearance(Vector3 centre, float rise)
         {
             var camera = Camera.main;

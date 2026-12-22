@@ -12,8 +12,10 @@ namespace PigHunter.AR
         private readonly Dictionary<GameObject, ARAnchor> saved = new Dictionary<GameObject, ARAnchor>(); // пара зона и якорь
         private ARAnchorManager anchors;
 
+        // получает менеджер якорей
         private void Awake() { anchors = GetComponent<ARAnchorManager>(); }
 
+        // создаёт якорь для зоны
         public async Awaitable<bool> Remember(GameObject surface)
         {
             if (surface == null || anchors == null || anchors.subsystem == null) return false;
@@ -39,6 +41,7 @@ namespace PigHunter.AR
             }
         }
 
+        // освобождает якорь зоны
         public void Forget(GameObject surface)
         {
             if (surface == null) return;
@@ -50,12 +53,14 @@ namespace PigHunter.AR
             Destroy(surface);
         }
 
+        // проверяет отслеживание зоны
         public bool IsTracked(GameObject surface)
         {
             return surface != null && saved.TryGetValue(surface, out ARAnchor anchor) && anchor != null
                 && anchor.trackingState == TrackingState.Tracking;
         }
       
+        // удаляет якорь
         private void RemoveAnchor(ARAnchor anchor)
         {
             if (anchor != null && anchors != null && anchors.isActiveAndEnabled && anchors.subsystem != null)
