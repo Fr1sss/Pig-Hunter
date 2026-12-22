@@ -54,9 +54,8 @@ namespace PigHunter.AR
             for (int i = 0; i < levels.Length; i++)
             {
                 int index = i;
-                var button = i == 0 ? levelTemplate : Instantiate(levelTemplate, levelTemplate.transform.parent);
-                button.onClick.AddListener(() => Play(index));
-                levels[i] = button;
+                levels[i] = i == 0 ? levelTemplate : Instantiate(levelTemplate, levelTemplate.transform.parent);
+                levels[i].onClick.AddListener(() => Play(index));
             }
             for (int i = 0; i < items.Length; i++)
             {
@@ -120,28 +119,25 @@ namespace PigHunter.AR
         {
             clickSound.Play();
             levelsPanel.SetActive(false);
-            mainMenu.SetActive(false);
             session.SetActive(true);
-            GetComponent<Canvas>().enabled = true;
-            GetComponent<GraphicRaycaster>().enabled = true;
             slingshot.RefreshStyle();
-            drawing.EndEdit();
-            spawner.Prepare(index);
-            drawing.ShowZones(true);
+            PrepareLevel(index, showGame: true);
         }
 
-        public void Menu()
+        private void PrepareLevel(int index, bool showGame)
         {
             drawing.EndEdit();
-            spawner.Prepare(spawner.Number - 1);
-            drawing.ShowZones(false);
-            mainMenu.SetActive(true);
-            GetComponent<GraphicRaycaster>().enabled = false;
-            GetComponent<Canvas>().enabled = false;
+            spawner.Prepare(index);
+            drawing.ShowZones(showGame);
+            mainMenu.SetActive(!showGame);
+            GetComponent<Canvas>().enabled = showGame;
+            GetComponent<GraphicRaycaster>().enabled = showGame;
         }
 
+        public void Menu() => PrepareLevel(spawner.Number - 1, showGame: false);
         public void Retry() => Play(spawner.Number - 1);
         public void Next() => Play(spawner.Number);
+
         private void Update()
         {
             if (InMenu) return;
@@ -167,25 +163,25 @@ namespace PigHunter.AR
             {
                 drawingButton.image.overrideSprite = drawing.CanFinishDrawing ? finishDrawingSprite : null;
                 startHuntButton.interactable = drawing.CanStartHunt;
-                string message = ARSession.state == ARSessionState.SessionTracking && drawing.Hint != null
-                    ? drawing.Hint : ArStatusMessage();
-                statusText.text = $"Уровень {spawner.Number}   ·   Зоны {spawner.Zones.Count}\n{message}";
+                statusText.text = $"Уровень {spawner.Number}   ·   Зоны {spawner.Zones.Count}\n{ArStatusMessage()}";
             }
         }
 
-        private static string ArStatusMessage() => ARSession.state switch
+        private string ArStatusMessage() => ARSession.state switch
         {
             ARSessionState.Unsupported => "Устройство не поддерживает AR.",
             ARSessionState.NeedsInstall or ARSessionState.Installing => "Установите сервисы Google Play для AR.",
-            ARSessionState.SessionTracking => "AR готова",
+            ARSessionState.SessionTracking => drawing.Hint ?? "AR готова",
             _ => "Подготовка AR…"
         };
 
-        public bool Contains(Vector2 screenPosition) =>
-            (preparationPanel.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(preparationPanel, screenPosition))
-            || RectTransformUtility.RectangleContainsScreenPoint(menuButton, screenPosition)
-            || (heightPanel.activeSelf && (RectTransformUtility.RectangleContainsScreenPoint((RectTransform)heightPanel.transform, screenPosition)
-                || RectTransformUtility.RectangleContainsScreenPoint((RectTransform)heightPanel.transform.GetComponentInChildren<Button>().transform, screenPosition)));
+        public bool Contains(Vector2 screenPosition)
+        {
+            bool Hit(Transform area) => RectTransformUtility.RectangleContainsScreenPoint((RectTransform)area, screenPosition);
+            if (Hit(menuButton) || (preparationPanel.gameObject.activeSelf && Hit(preparationPanel))) return true;
+            if (!heightPanel.activeSelf) return false;
+            return Hit(heightPanel.transform) || Hit(heightPanel.GetComponentInChildren<Button>().transform);
+        }
 
         public void Exit()
         {
@@ -207,7 +203,7 @@ namespace PigHunter.AR
         public void ShowHeight(bool visible)
         {
             heightPanel.SetActive(visible);
-            heightSlider.SetValueWithoutNotify(0);
+            SetHeight(0);
         }
     }
 }

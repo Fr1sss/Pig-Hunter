@@ -23,6 +23,7 @@ namespace PigHunter.AR
         private Vector3 first, basePosition;
         private Vector3? dragPoint;
         private bool drawing;
+        private const string EditHint = "Переместите зону или задайте высоту";
         public PigHunt Hunt { get; private set; }
         public bool CanShowSlingshot => Hunt.Hunting;
         public bool CanUseSlingshot => Hunt.CanShoot && Tracking;
@@ -50,82 +51,71 @@ namespace PigHunter.AR
                 CancelGesture();
                 return;
             }
+            var press = touch.press;
+            if (!press.wasPressedThisFrame && draft == null && !dragPoint.HasValue) return;
             Vector2 position = touch.position.ReadValue();
             Ray ray = Camera.main.ScreenPointToRay(position);
-            if (touch.press.wasPressedThisFrame)
+            if (press.wasPressedThisFrame)
             {
-                if (OverUI(position)) return;
                 dragPoint = null;
-                if (drawing)
-                {
-                    if (!Surface(position, out first))
-                    {
-                        Hint = "Выберите горизонтальную поверхность";
-                        return;
-                    }
-                    draft = Instantiate(zonePrefab, first, Quaternion.identity, transform);
-                    draft.transform.localScale = new Vector3(minimumSize, 1, minimumSize);
-                }
-                else
-                {
-                    bool found = false;
-                    foreach (var zone in Hunt.Zones)
-                    {
-                        if (!memory.IsTracked(zone) ||
-                            !zone.GetComponent<BoxCollider>().Raycast(ray, out _, maximumDistance)) continue;
-                        if (selected != zone) Select(zone);
-                        found = true;
-                        break;
-                    }
-                    if (!found) return;
-                }
+                if (OverUI(position)) return;
+                if (!drawing) BeginDrag(ray);
+                else if (!Surface(position)) Hint = "Выберите горизонтальную поверхность";
             }
 
             if (draft != null)
             {
-                var plane = new Plane(Vector3.up, first);
-                if (!plane.Raycast(ray, out float distance) || distance > maximumDistance)
-                {
-                    // У горизонта сохраняем последний доступный размер.
-                    if (touch.press.wasReleasedThisFrame) SaveZone();
-                    return;
-                }
-                Vector3 end = ray.GetPoint(distance);
-                Vector3 delta = end - first;
                 // Второй угол лежит на плоскости первого. Пропуски глубины не отменяют жест.
-                float width = Mathf.Max(minimumSize, Mathf.Abs(delta.x));
-                float length = Mathf.Max(minimumSize, Mathf.Abs(delta.z));
-                draft.transform.position = (first + end) / 2;
-                draft.transform.localScale = new Vector3(width, 1, length);
-                Hint = $"{width * 100:0} × {length * 100:0} см";
-                if (touch.press.wasReleasedThisFrame) SaveZone();
+                if (PointOnPlane(ray, first) is Vector3 end)
+                {
+                    float width = Mathf.Max(minimumSize, Mathf.Abs(end.x - first.x));
+                    float length = Mathf.Max(minimumSize, Mathf.Abs(end.z - first.z));
+                    draft.transform.position = (first + end) / 2;
+                    draft.transform.localScale = new Vector3(width, 1, length);
+                    Hint = $"{width * 100:0} × {length * 100:0} см";
+                }
+                // У горизонта сохраняем последний доступный размер.
+                if (press.wasReleasedThisFrame) SaveZone();
             }
-            else if (selected != null && memory.IsTracked(selected) && (touch.press.wasPressedThisFrame || dragPoint.HasValue))
+            else if (!press.isPressed) dragPoint = null;
+            else if (!press.wasPressedThisFrame && dragPoint.HasValue && memory.IsTracked(selected))
+                MoveZone(ray);
+        }
+
+        private void BeginDrag(Ray ray)
+        {
+            foreach (var zone in Hunt.Zones)
             {
-                Transform zone = selected.transform;
-                var plane = new Plane(Vector3.up, zone.position);
-                if (!touch.press.isPressed || !plane.Raycast(ray, out float distance) || distance > maximumDistance)
-                {
-                    dragPoint = null;
-                    return;
-                }
-                Vector3 point = ray.GetPoint(distance);
-                if (dragPoint.HasValue)
-                {
-                    Vector3 move = point - dragPoint.Value;
-                    if (FloorHeight(zone, zone.position + move) > zone.position.y + 0.02f || Blocked(zone, move))
-                    {
-                        Hint = "На пути препятствие";
-                        dragPoint = point;
-                        return;
-                    }
-                    Hint = "Переместите зону или задайте высоту";
-                    Vector3 before = zone.localPosition;
-                    zone.position += move;
-                    basePosition += zone.localPosition - before;
-                }
-                dragPoint = point;
+                if (!memory.IsTracked(zone) || !zone.GetComponent<BoxCollider>().Raycast(ray, out _, maximumDistance)) continue;
+                if (selected != zone) Select(zone);
+                dragPoint = PointOnPlane(ray, zone.transform.position);
+                return;
             }
+        }
+
+        private void MoveZone(Ray ray)
+        {
+            Transform zone = selected.transform;
+            Vector3 previous = dragPoint.Value;
+            dragPoint = PointOnPlane(ray, zone.position);
+            if (!dragPoint.HasValue) return;
+            Vector3 move = dragPoint.Value - previous;
+            if (FloorHeight(zone, zone.position + move) > zone.position.y + 0.02f || Blocked(zone, move))
+            {
+                Hint = "На пути препятствие";
+                return;
+            }
+            Hint = EditHint;
+            Vector3 before = zone.localPosition;
+            zone.position += move;
+            basePosition += zone.localPosition - before;
+        }
+
+        private Vector3? PointOnPlane(Ray ray, Vector3 origin)
+        {
+            var plane = new Plane(Vector3.up, origin);
+            if (!plane.Raycast(ray, out float distance) || distance > maximumDistance) return null;
+            return ray.GetPoint(distance);
         }
 
         private bool Blocked(Transform zone, Vector3 move)
@@ -183,15 +173,15 @@ namespace PigHunter.AR
             return false;
         }
 
-        private bool Surface(Vector2 position, out Vector3 point)
+        private bool Surface(Vector2 position)
         {
-            point = default;
-            if (!raycasts.Raycast(position, hits, TrackableType.Depth | TrackableType.PlaneWithinPolygon))
-                return false;
+            if (!raycasts.Raycast(position, hits, TrackableType.Depth | TrackableType.PlaneWithinPolygon)) return false;
             foreach (var hit in hits)
             {
                 if (hit.distance > maximumDistance || Vector3.Angle(hit.pose.rotation * Vector3.up, Vector3.up) > 20) continue;
-                point = hit.pose.position;
+                first = hit.pose.position;
+                draft = Instantiate(zonePrefab, first, Quaternion.identity, transform);
+                draft.transform.localScale = new Vector3(minimumSize, 1, minimumSize);
                 return true;
             }
             return false;
@@ -209,17 +199,14 @@ namespace PigHunter.AR
                 await Awaitable.WaitForSecondsAsync(0.25f);
                 if (pending == zone && Tracking) anchored = await memory.Remember(zone);
             }
-            if (pending != zone || !anchored)
+            bool current = pending == zone;
+            if (current) pending = null;
+            if (!current || !anchored)
             {
                 if (memory != null) memory.Forget(zone);
-                if (pending == zone)
-                {
-                    pending = null;
-                    Hint = "Не удалось создать AR-якорь. Повторите жест";
-                }
+                if (current) Hint = "Не удалось создать AR-якорь. Повторите жест";
                 return;
             }
-            pending = null;
             Hunt.AddZone(zone);
             drawing = false;
             Select(zone);
@@ -235,11 +222,10 @@ namespace PigHunter.AR
         public void ToggleDrawing()
         {
             if (Hunt.Started || pending != null) return;
-            bool begin = !CanFinishDrawing;
-            EndEdit();
-            drawing = begin;
-            if (drawing)
+            if (CanFinishDrawing) EndEdit();
+            else
             {
+                drawing = true;
                 Hint = "Проведите от одного угла к другому";
             }
         }
@@ -248,20 +234,20 @@ namespace PigHunter.AR
         {
             selected = zone;
             basePosition = zone.transform.localPosition;
-            Hint = "Переместите зону или задайте высоту";
+            Hint = EditHint;
             spaceUI.ShowHeight(true);
         }
 
         public void ChangeSelectedHeight(float offset)
         {
-            if (selected == null || !Tracking || !memory.IsTracked(selected)) return;
+            if (!Tracking || !memory.IsTracked(selected)) return;
             Transform zone = selected.transform;
             Vector3 origin = zone.parent.TransformPoint(basePosition);
             float minimum = FloorHeight(zone, zone.position) - origin.y;
             float height = Mathf.Max(offset, minimum);
             zone.position = origin + Vector3.up * height;
             spaceUI.SetHeight(height);
-            Hint = offset < minimum ? "Достигнута поверхность" : "Переместите зону или задайте высоту";
+            Hint = offset < minimum ? "Достигнута поверхность" : EditHint;
         }
 
         private float FloorHeight(Transform zone, Vector3 position)
