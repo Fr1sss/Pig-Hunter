@@ -97,10 +97,10 @@ namespace PigHunter.AR
             }
         }
 
-        // возвращает цену оформления
+        // возвращает цену скина
         private int Price(int index) => index % 3 == 1 ? standardPrice : premiumPrice;
 
-        // покупает или выбирает оформление
+        // покупает или выбирает скин
         private void SelectStyle(int index)
         {
             clickSound.Play();
@@ -108,7 +108,7 @@ namespace PigHunter.AR
             Shop();
         }
 
-        // обновляет витрину магазина
+        // обновляет магазин
         public void Shop()
         {
             shopPanel.SetActive(true);
@@ -118,7 +118,7 @@ namespace PigHunter.AR
                 bool owned = Progress.Owned(i / 3, i % 3);
                 bool selected = Progress.Selected(i / 3) == i % 3;
                 string action = selected ? "Выбрано" : owned ? "Выбрать" : $"Купить · {Price(i)}";
-                items[i].GetComponentInChildren<Text>().text = Cosmetics.Names[i] + "\n" + action;
+                items[i].GetComponentInChildren<Text>().text = Cosmetics.Names[i] + "\n" + action; // записываем название скина и действия в кнопку
                 items[i].image.color = selected ? new Color(0.13f, 0.53f, 0.32f) : new Color(0.05f, 0.23f, 0.35f);
                 items[i].interactable = owned || Progress.Balance >= Price(i);
             }
@@ -130,23 +130,29 @@ namespace PigHunter.AR
             clickSound.Play();
             levelsPanel.SetActive(false);
             session.SetActive(true);
-            slingshot.RefreshStyle();
-            PrepareLevel(index, showGame: true);
-        }
-
-        // готовит уровень и интерфейс
-        private void PrepareLevel(int index, bool showGame)
-        {
+            slingshot.RefreshStyle(); // передаем команду обновить оформление
             drawing.EndEdit();
-            spawner.Prepare(index);
-            drawing.ShowZones(showGame);
-            mainMenu.SetActive(!showGame);
-            GetComponent<Canvas>().enabled = showGame;
-            GetComponent<GraphicRaycaster>().enabled = showGame;
+            spawner.Prepare(index); // передаем PigHunt команду подготовить уровень
+            ShowGame(true);
         }
 
         // открывает главное меню
-        public void Menu() => PrepareLevel(spawner.Number - 1, showGame: false);
+        public void Menu()
+        {
+            drawing.EndEdit();
+            spawner.ExitLevel();
+            ShowGame(false);
+        }
+
+        // переключает интерфейс между игрой и меню
+        private void ShowGame(bool showGame)
+        {
+            drawing.ShowZones(showGame);
+            mainMenu.SetActive(!showGame);
+            GetComponent<Canvas>().enabled = showGame; // вкл\выкл отображение игрового интерфейса
+            GetComponent<GraphicRaycaster>().enabled = showGame; // вкл\выкл обработку нажатий по этому Canvas
+        }
+
         // перезапускает уровень
         public void Retry() => Play(spawner.Number - 1);
         // открывает следующий уровень

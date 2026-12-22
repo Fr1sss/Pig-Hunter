@@ -96,22 +96,27 @@ namespace PigHunter.AR
         public void RemoveZone(GameObject zone)
         {
             int index = zones.IndexOf(zone);
-            previews.RemoveAt(index);
+            if (previews.Count > 0) previews.RemoveAt(index);
             zones.RemoveAt(index);
             memory.Forget(zone);
+        }
+
+        // очищает уровень, сохраняя зоны и якоря
+        public void ExitLevel()
+        {
+            ClearRound();
+            Hunting = Finished = false;
+            foreach (var preview in previews) Destroy(preview);
+            previews.Clear();
         }
 
         // готовит зоны к уровню
         public void Prepare(int index)
         {
-            ClearRound();
-            Hunting = Finished = false;
+            ExitLevel();
             selected = index;
-            for (int i = 0; i < zones.Count; i++)
-            {
-                Destroy(previews[i]);
-                previews[i] = CreateGroup(zones[i], 1, Current.crystals > 0 && crystalChance > 0);
-            }
+            foreach (var zone in zones)
+                previews.Add(CreateGroup(zone, 1, Current.crystals > 0 && crystalChance > 0));
         }
 
         // запускает охоту
@@ -134,7 +139,7 @@ namespace PigHunter.AR
             bool tracking = ARSession.state == ARSessionState.SessionTracking;
             if (!Started)
             {
-                for (int i = 0; i < zones.Count; i++)
+                for (int i = 0; i < previews.Count; i++)
                     previews[i].SetActive(tracking && memory.IsTracked(zones[i]));
                 return;
             }

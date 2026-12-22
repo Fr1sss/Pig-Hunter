@@ -24,7 +24,7 @@ namespace PigHunter.Gameplay
             PlayerPrefs.Save();
         }
 
-        // получаем номер выбранной категории
+        // получаем номер выбранного скина
         public static int Selected(int category) => PlayerPrefs.GetInt($"Skin.{category}");
 
         // если дефолтный скин или есть не дефолтный, то игроку доступен
