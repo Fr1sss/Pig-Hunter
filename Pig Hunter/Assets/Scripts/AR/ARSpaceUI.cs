@@ -7,37 +7,37 @@ namespace PigHunter.AR
 {
     public sealed class ARSpaceUI : MonoBehaviour
     {
-        [SerializeField] private AudioSource clickSound;
-        [SerializeField] private RectTransform safeArea;
-        [SerializeField] private RectTransform preparationPanel;
-        [SerializeField] private GameObject heightPanel;
-        [SerializeField] private Text statusText;
-        [SerializeField] private RectTransform menuButton;
-        [SerializeField] private Slider heightSlider;
-        [SerializeField] private ARSurfaceDrawing drawing;
-        [SerializeField] private Button drawingButton;
-        [SerializeField] private Sprite finishDrawingSprite;
-        [SerializeField] private Button startHuntButton;
-        [SerializeField] private PigHunt spawner;
-        [SerializeField] private Text resultText;
+        [SerializeField] private AudioSource clickSound; // звук нажатия
+        [SerializeField] private RectTransform safeArea; // безопасная область экрана
+        [SerializeField] private RectTransform preparationPanel; // панель подготовки
+        [SerializeField] private GameObject heightPanel; // панель настройки высоты
+        [SerializeField] private Text statusText; // подсказки и счёт
+        [SerializeField] private RectTransform menuButton; // кнопка меню
+        [SerializeField] private Slider heightSlider; // высота зоны
+        [SerializeField] private ARSurfaceDrawing drawing; // рисование зон
+        [SerializeField] private Button drawingButton; // кнопка рисования
+        [SerializeField] private Sprite finishDrawingSprite; // значок завершения рисования
+        [SerializeField] private Button startHuntButton; // кнопка начала охоты
+        [SerializeField] private PigHunt spawner; // управление охотой
+        [SerializeField] private Text resultText; // итог уровня
 
-        [SerializeField] private GameObject mainMenu;
-        [SerializeField] private GameObject session;
-        [SerializeField] private SlingshotController slingshot;
-        [SerializeField] private GameObject levelsPanel;
-        [SerializeField] private Button levelTemplate;
-        [SerializeField] private GameObject shopPanel;
-        [SerializeField] private Text balance;
-        [SerializeField] private Button[] items;
-        [SerializeField, Min(1)] private int standardPrice = 3;
-        [SerializeField, Min(1)] private int premiumPrice = 6;
-        [SerializeField] private Button next;
-        [SerializeField] private Slider musicVolume;
-        [SerializeField] private Slider effectsVolume;
-        [SerializeField] private AudioSource music;
-        [SerializeField] private AudioSource[] effects;
-        [SerializeField] private Sprite[] levelLabels;
-        private Button[] levels;
+        [SerializeField] private GameObject mainMenu; // главное меню
+        [SerializeField] private GameObject session; // объект AR сессии
+        [SerializeField] private SlingshotController slingshot; // управление рогаткой
+        [SerializeField] private GameObject levelsPanel; // панель выбора уровня
+        [SerializeField] private Button levelTemplate; // шаблон кнопки уровня
+        [SerializeField] private GameObject shopPanel; // панель магазина
+        [SerializeField] private Text balance; // количество кристаллов
+        [SerializeField] private Button[] items; // кнопки товаров
+        [SerializeField, Min(1)] private int standardPrice = 3; // цена обычного скина
+        [SerializeField, Min(1)] private int premiumPrice = 6; // цена премиум скина
+        [SerializeField] private Button next; // кнопка следующего уровня
+        [SerializeField] private Slider musicVolume; // громкость музыки
+        [SerializeField] private Slider effectsVolume; // громкость эффектов
+        [SerializeField] private AudioSource music; // фоновая музыка
+        [SerializeField] private AudioSource[] effects; // звуковые эффекты
+        [SerializeField] private Sprite[] levelLabels; // картинки с номерами уровней
+        private Button[] levels; // кнопки уровней
 
         public bool InMenu => mainMenu.activeSelf;
 

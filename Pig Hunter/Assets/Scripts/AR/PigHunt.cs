@@ -34,6 +34,7 @@ namespace PigHunter.AR
         [SerializeField, Range(0, 1)] private float crystalChance = 0.5f;
         [SerializeField, Min(0.1f)] private float spawnCooldown = 1.5f;
         [SerializeField] private AudioSource pigHitSound;
+        [SerializeField] private AudioSource crystalHitSound;
         [SerializeField] private AudioSource victorySound;
         [SerializeField] private AudioSource defeatSound;
 
@@ -191,14 +192,15 @@ namespace PigHunter.AR
             Destroy(bird.gameObject);
             var pig = target.GetComponent<PigController>();
             if (target != crystal && pig == null) return;
-            pigHitSound.PlayOneShot(pigHitSound.clip);
             if (target == crystal)
             {
+                crystalHitSound.PlayOneShot(crystalHitSound.clip);
                 crystal.SetActive(false);
                 Birds++;
                 Progress.Collect();
                 return;
             }
+            pigHitSound.PlayOneShot(pigHitSound.clip);
             pig.Hide();
             Kills++;
             groupLeft--;
