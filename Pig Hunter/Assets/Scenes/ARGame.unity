@@ -3981,7 +3981,7 @@ MonoBehaviour:
   zonePrefab: {fileID: 7479318897945617507, guid: e47824135670a2a43aea2b0bc233a479, type: 3}
   spaceUI: {fileID: 377803267}
   maximumDistance: 8
-  minimumSize: 0.4
+  zoneSize: 0.4
 --- !u!114 &772002660
 MonoBehaviour:
   m_ObjectHideFlags: 0
